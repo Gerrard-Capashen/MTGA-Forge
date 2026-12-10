@@ -8,7 +8,9 @@ using System.Text;
 
 // Patcher bootlogo <MTGA_Data> <logo.png>
 // The Arena logo of the boot/login screen exists twice in resources.assets: the default one (MTGA_Logo_White) is a sprite inside the
-// "Login" sprite atlas (DXT5), the set-promo one (AssetLoad_Logo_<set>, e.g. FRA or TRK) is a texture of its own (RGBA32). Both are 419x173. The pixels
+// "Login" sprite atlas (DXT5), the promo one (AssetLoad_Logo_<code>, e.g. FRA, TRK or W26) is a texture of its own (RGBA32). The atlas sprite is 419x173;
+// the promo texture was 419x173 too and is 1676x692 with a full mip chain since the December 2026 client: any whole multiple of 419x173, with or without
+// mips, is filled with our logo scaled to each level. The pixels
 // live in resources.assets.resS, so nothing in resources.assets moves: the logo is written into the raw texture data, in place.
 // The original bytes of the two places go to resources.assets.resS.bootlogo.orig first (a few hundred KB, not a copy of the 80 MB resS);
 // every run starts from them, so running again, or with another logo, never degrades the atlas (DXT5 is lossy).
@@ -38,11 +40,17 @@ static class BootLogo
         var atlas = textures.Where(t => t.Name.StartsWith("sactx-") && t.Name.Contains("-Login-")).ToList();
         if (promo.Count != 1 || atlas.Count != 1) throw new Exception("expected one " + PromoName + " texture and one Login sprite atlas, found " + promo.Count + " / " + atlas.Count);
         var pt = promo[0]; var at = atlas[0];
-        if (pt.Width != W || pt.Height != H || pt.Format != TexRGBA32 || pt.Size != (uint)(W * H * 4)) throw new Exception(PromoName + " is not 419x173 RGBA32 any more");
+        int scale = pt.Width / W;
+        bool promoShape = pt.Format == TexRGBA32 && scale >= 1 && pt.Width == W * scale && pt.Height == H * scale;
+        int promoMips = !promoShape ? 0 : pt.Size == RgbaBytes(pt.Width, pt.Height, 1) ? 1 : pt.Size == RgbaBytes(pt.Width, pt.Height, MipCount(pt.Width, pt.Height)) ? MipCount(pt.Width, pt.Height) : 0;
+        if (promoMips == 0) throw new Exception(PromoName + " is " + pt.Width + "x" + pt.Height + " format " + pt.Format + ", not a multiple of 419x173 RGBA32 (with or without mips) any more");
         if (at.Width != 512 || at.Height != 1024 || at.Format != TexDXT5 || at.Size != 512 * 1024) throw new Exception("the Login atlas is not 512x1024 DXT5 any more");
         if (pt.StreamPath != "resources.assets.resS" || at.StreamPath != pt.StreamPath) throw new Exception("textures are not in resources.assets.resS");
 
         var logo = LoadPng(pngPath);
+        // the promo texture's levels, largest first, each the logo scaled to that level's size
+        var promoLevels = new List<byte[]>();
+        for (int i = 0; i < promoMips; i++) promoLevels.Add(i == 0 && scale == 1 ? logo : Scaled(pngPath, Math.Max(1, pt.Width >> i), Math.Max(1, pt.Height >> i)));
 
         // Where the default logo sits in the atlas: the SpriteAtlas lists every packed sprite with (texture pointer, alpha texture pointer, textureRect x y w h);
         // the one rect of exactly 419x173 pointing at the Login atlas texture is MTGA_Logo_White. Unity's rows count from the bottom.
@@ -87,10 +95,16 @@ static class BootLogo
                 File.WriteAllBytes(side, s.ToArray());
             }
 
-            // promo texture: RGBA32, rows bottom-up
+            // promo texture: RGBA32, rows bottom-up, mip levels one after the other
             var promoNew = new byte[pt.Size];
-            for (int y = 0; y < H; y++)
-                Buffer.BlockCopy(logo, (H - 1 - y) * W * 4, promoNew, y * W * 4, W * 4);
+            int at0 = 0;
+            for (int i = 0; i < promoMips; i++)
+            {
+                int lw = Math.Max(1, pt.Width >> i), lh = Math.Max(1, pt.Height >> i);
+                for (int y = 0; y < lh; y++)
+                    Buffer.BlockCopy(promoLevels[i], (lh - 1 - y) * lw * 4, promoNew, at0 + y * lw * 4, lw * 4);
+                at0 += lw * lh * 4;
+            }
 
             // atlas: decode the touched blocks, paste the logo, encode them again
             var atlasNew = (byte[])atlasOrig.Clone();
@@ -126,6 +140,56 @@ static class BootLogo
             if (j == pat.Length) return i;
         }
         return -1;
+    }
+
+    static int MipCount(int w, int h) { int n = 1; while (w > 1 || h > 1) { w = Math.Max(1, w >> 1); h = Math.Max(1, h >> 1); n++; } return n; }
+
+    static uint RgbaBytes(int w, int h, int mips)
+    {
+        long sum = 0;
+        for (int i = 0; i < mips; i++) sum += (long)Math.Max(1, w >> i) * Math.Max(1, h >> i) * 4;
+        return (uint)sum;
+    }
+
+    // the logo scaled to w x h (high-quality bicubic), straight RGBA, top-down
+    static byte[] Scaled(string path, int w, int h)
+    {
+        using (var src = new Bitmap(path))
+        using (var dst = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+        {
+            using (var g = Graphics.FromImage(dst))
+            using (var attrs = new ImageAttributes())
+            {
+                g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                attrs.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);      // no dark fringe at the edges
+                g.DrawImage(src, new Rectangle(0, 0, w, h), 0, 0, src.Width, src.Height, GraphicsUnit.Pixel, attrs);
+            }
+            return Rgba(dst);
+        }
+    }
+
+    static byte[] Rgba(Bitmap bmp)
+    {
+        int w = bmp.Width, h = bmp.Height;
+        var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        try
+        {
+            var res = new byte[w * h * 4];
+            var row = new byte[w * 4];
+            for (int y = 0; y < h; y++)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(d.Scan0 + y * d.Stride, row, 0, row.Length);
+                for (int x = 0; x < w; x++)
+                {
+                    int i = (y * w + x) * 4;
+                    res[i] = row[x * 4 + 2]; res[i + 1] = row[x * 4 + 1]; res[i + 2] = row[x * 4]; res[i + 3] = row[x * 4 + 3];
+                }
+            }
+            return res;
+        }
+        finally { bmp.UnlockBits(d); }
     }
 
     internal static byte[] ReadAt(FileStream fs, long off, int len)

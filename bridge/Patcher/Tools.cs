@@ -27,6 +27,7 @@ static class Tools
                 case "loadingbg": LoadingBg.Apply(args[1], args[2]); return 0;
                 case "check-bridge": return CheckBridge(args[1]);
                 case "audit-bridge": return AuditBridge(args[1]);
+                case "textures": ListTextures(args[1], args.Length > 2 ? args[2] : "."); return 0;
             }
         }
         catch (Exception e) { Console.Error.WriteLine(args[0] + " failed: " + e.Message); return 1; }
@@ -83,6 +84,19 @@ static class Tools
     }
 
     // (class id, data start, size) of every object; SerializedFile format 22 without type trees
+    // Patcher textures <MTGA_Data> [name regex]: the Texture2D objects of resources.assets (name, size, format, stream file), read only.
+    // For an MTGA update that breaks bootlogo / loadingbg: shows what the promo logo and loading art are called and shaped like now.
+    static void ListTextures(string dataDir, string pattern)
+    {
+        var b = File.ReadAllBytes(Path.Combine(dataDir, "resources.assets"));
+        var re = new System.Text.RegularExpressions.Regex(pattern);
+        foreach (var o in Objects(b).Where(o => o.cid == 28))
+        {
+            var t = BootLogo.ParseTexture(b, (int)o.start, (int)o.size);
+            if (re.IsMatch(t.Name)) Console.WriteLine(t.Name + "  " + t.Width + "x" + t.Height + "  format " + t.Format + "  " + t.Size + " B  " + t.StreamPath);
+        }
+    }
+
     internal static List<(int cid, long start, uint size, long id)> Objects(byte[] b)
     {
         uint Be32(int o) => (uint)(b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]);

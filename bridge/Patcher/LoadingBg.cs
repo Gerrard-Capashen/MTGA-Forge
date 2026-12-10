@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 
 // Patcher loadingbg <MTGA_Data> <texture name>
-// The loading screen background (AssetLoading_<set>, e.g. FRA or TRK, and its handheld twin) is a 1920x1080 BC7 texture in resources.assets.resS. The art we want
+// The loading screen background (AssetLoading_<code>, e.g. FRA, TRK or W26, and its handheld twin when the client has one) is a 1920x1080 BC7 texture in resources.assets.resS. The art we want
 // (e.g. BackgroundFull_Queue_Play_Brawl) is a texture of the same size and format in one of the player's own downloaded asset bundles
 // (Downloads\AssetBundle\Bucket_Event.BackgroundPayload_*.mtga, Unity FS with LZ4 blocks). Its raw bytes are copied over the old ones in place:
 // no re-encoding, no offset moves, and nothing of Wizards' art travels with our package.
@@ -23,7 +23,9 @@ static class LoadingBg
         var dests = new List<BootLogo.Tex>();
         var main = textures.Where(x => MainPattern.IsMatch(x.Name)).ToList();
         if (main.Count != 1) throw new Exception("expected one AssetLoading_<set> texture, found " + main.Count);
-        var Targets = new[] { main[0].Name, main[0].Name + "_handheld" };
+        // the handheld twin (AssetLoading_<code>_handheld) is gone since the December 2026 client (W26): replaced when there is one
+        var Targets = new List<string> { main[0].Name };
+        if (textures.Any(x => x.Name == main[0].Name + "_handheld")) Targets.Add(main[0].Name + "_handheld");
         foreach (var name in Targets)
         {
             var t = textures.Where(x => x.Name == name).ToList();

@@ -142,15 +142,15 @@ $recipes = [ordered]@{
     'block' = @{ Rig = 'block'; Seconds = 90; Shots = '72,80'; Clicks = '45:keep,52:bf0|primary,55:bf1|primary,58:promptbutton_primary'
         Capture = @('SERVER -> DeclareBlockersReq', 'CLIENT -> .*DeclareBlockersResp'); Note = 'blocking' }
     'bf' = @{ Rig = 'bf'; Seconds = 140; Shots = '105,125'; Clicks = ('45:keep,52:cdc #101|dbl,' + (Pass-Clicks 55 135 3))
-        Server = @('game over'); Capture = @('CLIENT -> .*DeclareAttackersResp'); Note = 'attack to victory' }
+        Server = @('game (\d+ )?over'); Capture = @('CLIENT -> .*DeclareAttackersResp'); Note = 'attack to victory' }
     'et' = @{ Deck = 'eldrazi'; Rig = 'et'; Seconds = 90; Shots = '80'
         Clicks = '45:keep,52:promptbutton_primary,55:promptbutton_primary,58:promptbutton_primary,62:cdc #127|dbl,67:player #2,71:promptbutton_primary'
         Capture = @('SERVER -> GameStateMessage'); Note = 'Eldrazi Temple {C}{C}, multi-mana pool (needs a game of 3 passes; AI may win the roll)' }
     'nf' = @{ Deck = 'newfaces'; Rig = 'nf'; Seconds = 92; Shots = '51,88'
         Clicks = ('45:keep,' + (Pass-Clicks 54 82 4)); Capture = @('SERVER -> GameStateMessage'); Note = 'transform / flip / split cards' }
     'fd-loop' = @{ Menu = $true; FreshPrefs = $true; Seconds = 200; Shots = '125,172'
-        Clicks = '78:text=play,84:folder_toggle=on,89:grid - valid decks/deckview_base(clone)/ui/hitbox@1,96:blade_findmatch/buttons/mainbutton,118:keep,128:settingsbutton_desktop_16x9(clone)/button,132:text=concede,148:exitmatchoverlaybutton,170:dump'
-        Server = @('FD bot match', 'game over'); StartHooks = 2; Note = 'Bot Match from the home page: play, concede, home again' }
+        Clicks = '78:text=play,81:text=find match,84:folder_toggle=on,89:grid - valid decks/deckview_base(clone)/ui/hitbox@1,96:blade_findmatch/buttons/mainbutton,118:keep,128:settingsbutton_desktop_16x9(clone)/button,132:text=concede,148:exitmatchoverlaybutton,170:dump'
+        Server = @('FD bot match', 'game (\d+ )?over'); StartHooks = 2; Note = 'Bot Match from the home page: play, concede, home again' }
     'fd-newdeck' = @{ Menu = $true; FreshPrefs = $true; Seconds = 125; Shots = '100'
         Clicks = '78:nav_decks,84:folder_toggle=on,88:newdeckbutton,92:text=discard deck,97:pagesmetacardview@1,98:pagesmetacardview@2,102:deckbuilderwidget_desktop_16x9/bottomright/buttons/mainbutton,108:text=ok'
         Server = @('FD saved deck New Deck'); OptionalClicks = @('text=discard deck'); Note = 'deck builder: new deck, add cards, save' }

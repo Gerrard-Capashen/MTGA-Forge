@@ -66,6 +66,8 @@ The patcher's hooks name methods in `Core.dll`. After an MTGA update:
    - a client class lost a constructor or method we call: replace the dependency with our own subclass (for example `OpenPromise<T>` instead of `SimplePromise<T>`)
    - promoted-set art was renamed: the patcher finds boot logo and loading textures by name pattern
    - new cosmetics appeared: the mastery track inserts them (it stays append-only for what players already earned)
+   - a Front Door call moved from JSON to protobuf: the request arrives as a protobuf payload and the client only parses a protobuf answer ("Deserialization function failed for ..." in Player.log). December 2026: `MercGetSkusAndListings` (`FrontDoor.skusAndListings`; the client validates the answer's contract, one result per requested listing type). Diff the `SendMessage<T>(CmdType.X)` call sites of the old and new `SharedClientCore` to find them; new `CmdType` values that no call site uses (the December `*V2` event commands) need nothing yet
+   - promo art changed shape: December 2026 the boot logo promo texture (`AssetLoad_Logo_W26`) became 4x the size with a full mip chain and the loading art lost its `_handheld` twin. `Patcher textures <MTGA_Data> [regex]` lists the textures of `resources.assets` with size and format
 4. Run `tools\gen-protos.ps1` against the new client and rebuild: new enum values appear, and placeholder names sometimes get real names.
 5. A new set brings new booster collations. `CollationIds` is kept by hand from the client's `CollationMapping` enum (`tools\decompile.ps1 -Assemblies SharedClientCore -Force`). Without the set's entries the event page shows no pack art.
 
