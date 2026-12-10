@@ -1,20 +1,9 @@
 {
     "schema":  1,
-    "released":  "2026-11-24T21:30:10.3762355-03:00",
-    "commit":  "6d418d3",
-    "sha256":  "b2c0dfc474cfb21f24b7e74d20671decfe1f37c3692ba2b919130ecfb157426a",
-    "size":  133706362,
-    "url":  "https://github.com/Gerrard-Capashen/MTGA-Forge/releases/download/v2026.11.25-0030/MTGA-Forge.zip",
-    "notes":  "- New: Brawl and Commander are separate formats. Brawl uses MTG Arena\u0027s card pool and Brawl ban list (Emrakul, the Aeons Torn is legal again); Commander keeps the Commander ban list and plays at 40 life with commander damage. A Brawl deck with cards that aren\u0027t on Arena has to be switched to Commander.\n- New: Bot Play and Casual Play queues for both Brawl and Commander, in the main menu\u0027s EDH tab (formerly Brawl).\n- New: 40-card direct challenges with friends (the \"40-Card Deck\" type).\n- New: Archenemy: Sparky takes a Brawl or a Commander deck.\n- Fix: Xantcha, Sleeper Agent and other \"any player may activate\" abilities can be activated when your opponent controls them.\n- Fix: Victory Chimes and other \"a player of your choice\" effects let you pick the player.\n- Fix: you\u0027re asked whether to exert a creature as it attacks.\n- Fix: Vision Charm, Funeral Charm and other modal cards Arena doesn\u0027t know show their modes as buttons; Vision Charm asks for both land types.\n- Fix: Pandemonium: the entering creature\u0027s controller picks the target.\n- Fix: a planeswalker\u0027s -X (Chandra, Chill of Compliance) and other X costs that aren\u0027t mana ask you for X.\n- Fix: X can\u0027t go higher than the number of legal targets when X sets how many targets you need (Indomitable Creativity), which could leave the game stuck.\n- Fix: Deadly Cover-Up can pick the creature that just died.\n- Fix: the back faces of modal double-faced cards can be played.\n- Fix: win pips stay lit through a best-of-three match.",
-    "scan":  {
-                 "at":  "2026-11-25T00:37:12.6774825Z",
-                 "zipReport":  "https://www.virustotal.com/gui/file/b2c0dfc474cfb21f24b7e74d20671decfe1f37c3692ba2b919130ecfb157426a",
-                 "zipEngines":  37,
-                 "zipMalicious":  0,
-                 "zipSuspicious":  0,
-                 "exeReport":  "https://www.virustotal.com/gui/file/8dec201515bf70ce8b80c6b0dd5fb59f94fb43e516697ba02a8bfe17508d9917",
-                 "exeEngines":  70,
-                 "exeMalicious":  2,
-                 "exeSuspicious":  0
-             }
+    "released":  "2026-12-09T23:24:31.0431558-03:00",
+    "commit":  "a7adc76",
+    "sha256":  "ad88f8fcefc0c027dc4ca334ab9f3f380be8a4ccb7205c37f43ae13f07b06b51",
+    "size":  133725855,
+    "url":  "https://github.com/Gerrard-Capashen/MTGA-Forge/releases/download/v2026.12.10-0224/MTGA-Forge.zip",
+    "notes":  "- Fix: Bot Play: Brawl works again (\"Network error: Unable to join event\"). The bot\u0027s Brawl deck now uses Brawl cards and has far fewer basic lands.\n- Fix: creatures that can\u0027t attack alone (Mogg Flunkies and friends) no longer lock the game. Declared alone, they\u0027re marked and Attack stays disabled; cancelling the attack works.\n- Fix: drafted decks are legal in 40-card direct challenges (any number of copies, as in Limited).\n- Fix: Tenth District Hero and other cards that rename themselves keep showing their card.\n- Fix: \"unless that player sacrifices\" costs (Rottenmouth Viper, Way of the Deathbringer) let you choose what to sacrifice.\n- Fix: combat damage of a creature blocked by several creatures (or with trample) is divided in Arena\u0027s damage assignment screen.\n- Fix: after Duress, cards the opponent draws later no longer look revealed.\n- Fix: a land you may play from an effect (Tablet of Discovery) stays playable after your land drop is used.\n- Fix: free casts with a commander (Deadly Rollick) can be cast for free.\n- Fix: mutate asks over or under and shows the merged creature with its mutations.\n- Fix: foretold cards are shown to you and hidden from your opponent; suspended cards show their time counters.\n- Fix: Telepathy shows your opponent\u0027s hand.\n- Fix: you order your simultaneous triggers.\n- Fix: a graveyard card stops being offered once it can\u0027t be used from there (Snapcaster Mage\u0027s flashback ended)."
 }
