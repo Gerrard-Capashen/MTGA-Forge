@@ -1,9 +1,9 @@
 {
     "schema":  1,
-    "released":  "2026-12-09T23:24:31.0431558-03:00",
-    "commit":  "a7adc76",
-    "sha256":  "ad88f8fcefc0c027dc4ca334ab9f3f380be8a4ccb7205c37f43ae13f07b06b51",
-    "size":  133725855,
-    "url":  "https://github.com/Gerrard-Capashen/MTGA-Forge/releases/download/v2026.12.10-0224/MTGA-Forge.zip",
-    "notes":  "- Fix: Bot Play: Brawl works again (\"Network error: Unable to join event\"). The bot\u0027s Brawl deck now uses Brawl cards and has far fewer basic lands.\n- Fix: creatures that can\u0027t attack alone (Mogg Flunkies and friends) no longer lock the game. Declared alone, they\u0027re marked and Attack stays disabled; cancelling the attack works.\n- Fix: drafted decks are legal in 40-card direct challenges (any number of copies, as in Limited).\n- Fix: Tenth District Hero and other cards that rename themselves keep showing their card.\n- Fix: \"unless that player sacrifices\" costs (Rottenmouth Viper, Way of the Deathbringer) let you choose what to sacrifice.\n- Fix: combat damage of a creature blocked by several creatures (or with trample) is divided in Arena\u0027s damage assignment screen.\n- Fix: after Duress, cards the opponent draws later no longer look revealed.\n- Fix: a land you may play from an effect (Tablet of Discovery) stays playable after your land drop is used.\n- Fix: free casts with a commander (Deadly Rollick) can be cast for free.\n- Fix: mutate asks over or under and shows the merged creature with its mutations.\n- Fix: foretold cards are shown to you and hidden from your opponent; suspended cards show their time counters.\n- Fix: Telepathy shows your opponent\u0027s hand.\n- Fix: you order your simultaneous triggers.\n- Fix: a graveyard card stops being offered once it can\u0027t be used from there (Snapcaster Mage\u0027s flashback ended)."
+    "released":  "2026-12-10T00:23:27.6313915-03:00",
+    "commit":  "11403a3",
+    "sha256":  "488b1d4db16d21a4837c3cef864d2c13a254b72b392606e50de42da8ec01e827",
+    "size":  134777732,
+    "url":  "https://github.com/Gerrard-Capashen/MTGA-Forge/releases/download/v2026.12.10-0323/MTGA-Forge.zip",
+    "notes":  "- Works with today\u0027s MTG Arena update (December 2026). Update MTGA Forge before playing on the new MTG Arena version: the old server can\u0027t answer the new client\u0027s store and cosmetics request.\n- Fix: the MTGA Forge logo and loading screen show again with the new MTG Arena version."
 }
