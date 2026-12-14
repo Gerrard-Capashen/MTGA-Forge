@@ -56,6 +56,7 @@ namespace ForgeBridge
             { "MainNav/DeckFormatInfo/Commander", "Commander (EDH): a legendary creature plus 99 other cards of its colors, one copy of each (basic lands excepted). 40 life, 21 commander damage. Every card Forge implements, with the Commander ban list." },
             // the play blade's Brawl tab holds the Brawl and Commander queues
             { "PlayBlade/FindMatch/PlayBlade_FindMatch_Title_Brawl", "EDH" },
+            { "Forge/Commander/NextTurn", "Next Turn" },
             { "MainNav/DeckFormatInfo/Historic", "Historic as Forge defines it." },
             { "MainNav/DeckFormatInfo/Alchemy", "Every card Forge implements, rebalanced versions included." },
             { "MainNav/DeckFormatInfo/Ambiguous", "No format chosen yet: every card is shown." },
@@ -145,6 +146,11 @@ namespace ForgeBridge
             bool title = key.StartsWith(EventTitle), desc = key.StartsWith(EventDesc);
             if (!title && !desc) return false;
             string name = key.Substring(title ? EventTitle.Length : EventDesc.Length);
+            if (name == CommanderMenu.CustomEvent)
+            {
+                loc = title ? "Custom Play: Commander" : "Play against AI or host or join a private Commander table.";
+                return true;
+            }
             int us = name.IndexOf('_');
             if (us < 0) return false;
             string mode = name.Substring(0, us), format = name.Substring(us + 1);

@@ -1,5 +1,7 @@
 # How MTGA Forge works
 
+For private tables, see [Private Commander](#private-commander).
+
 A map for contributors: the pieces, how a game flows through them, how online play works, and what is and isn't protected. Details live in the code and in `docs/development.md`, `docs/protocol.md` and `docs/profile.md`.
 
 ## The pieces
@@ -215,3 +217,27 @@ sequenceDiagram
 | How a game looks in the client | `forge-gui-mtga`: Match Door and state sync (`forge.mtga.net`, `forge.mtga.forge`) |
 | Online play | `forge-gui-mtga`: `forge.mtga.peer`; `coordinator/src/index.ts` and `tables.ts` |
 | Accounts, ranks, XP, quests | `coordinator/src/*.ts`, migrations in `coordinator/migrations` |
+
+## Private Commander
+
+The launcher's local Front Door offers **Custom Play: Commander** when its Commander adapter is enabled. `ForgeBridge.CommanderMenu` composes the existing Play blade, deck picker and Friends controls. `forge.mtga.peer.CommanderMenu` adapts its authenticated loopback commands to `CommanderLobby`, the shared lobby used by the standalone diagnostic window as well. Forge validates the chosen decks and freezes two to four occupied seats before one `ForgeMatch` starts. The host chooses AI decks, behaviour and action pacing. Empty slots create no players.
+
+| Boundary | Ownership and invariants |
+|---|---|
+| Authoritative rules and input | `ForgeMatch`, `ForgeBackend` and the Forge engine own rules, controller decisions, current requests and results. `HostedSeat` checks connection generation and request identity before a reply reaches the game. Pacing waits after a visible action has been published and outside input and transport locks. |
+| Roster and projection | The frozen roster separates logical seat, Forge player, native seat, connection and display name. `StateSync` cyclically projects each human as native seat 1 and translates seat-aware zones, viewers, owners, controllers and combat references. Elimination leaves positions stable. Each socket gets its own filtered serialization. The host's process can read submitted decks and the full authoritative game. |
+| Native battlefield | `CommanderOverviewPatch` binds to the original Arena holders, camera, target input and versus scene. `CommanderTable`, `CommanderNavigation`, `CommanderTransfers` and `CommanderDamageHud` present the fixed quadrant table, public counts, focus and native animations. Ordinary two-player layout uses stock paths. Authoritative public decision, turn and commander damage information travels in optional message extensions. |
+| Cosmetics | Selected avatar and sleeve IDs come from the existing profile and deck cosmetics, freeze with the roster and are projected to each viewer. The client resolves its installed assets and uses fallbacks for unavailable IDs. No cosmetic asset transfer is required. |
+
+### Invitations and transport
+
+- Solo stays local. Direct LAN uses pinned host TLS and seat-specific credentials. Internet tables use outbound WebSockets to the existing coordinator `TableQueue` and `TableRoom`. `CommanderRelay` adapts the ordered relay bytes to distinct TLS connections for each guest. The host enters the queue first and uses relay slot 0. Relay slots are transport addresses independent of Forge seats. The namespace, protocol and database fingerprint keep Commander rooms apart from ordinary draft and incompatible builds.
+- Manual invitations carry room and seat material and pin the host certificate. Keep them private. `CommanderFriendInvites` uses namespaced authenticated friend messages to exchange ephemeral keys. `CommanderInviteCrypto` uses X25519 and AES-GCM for the grant and Ed25519 for proof that admission uses the intended recipient's key. Invitation acceptance, actual roster admission and readiness are separate states. The coordinator handles social metadata and opaque relay bytes. Plaintext decks and private game state stay inside guest-to-host TLS.
+- The room boundary and Forge game are distinct. Relay gathering is timed, the human cohort is fixed after formation, and the room expires after three hours. Guests normally have a 120-second detachable seat and can rejoin with their existing grant using a fresh Arena process. Explicit departure or expiry concedes the guest where Forge can safely continue. Host elimination keeps the match live. Host departure can close it.
+- Eliminated players keep public spectator views and lose action admission. Final results or terminal transport failures clear the room and return to the menu or launcher. The bridge never broadens private visibility for a reconnect or spectator.
+
+### Compatibility and limitations
+
+Build the client with the matching Forge `mtga` adapter and engine revision. The relay checks its Commander protocol and Arena database fingerprint. The native patcher depends on the installed Arena assemblies. Use the same supported build on both sides and rerun the [compatibility checks](development.md#commander-development) after an Arena update. The Worker uses the existing social and table relay contract.
+
+An interrupted complex rules decision can require graceful termination. Rejoin uses a fresh client process when the existing process cannot resume. The native deck editor retains its existing format and card availability constraints. The picker offers an alternate list view. Match-owned cosmetics are asset identifiers resolved by each local installation. See [distribution](DISTRIBUTION.md) for source and asset boundaries.

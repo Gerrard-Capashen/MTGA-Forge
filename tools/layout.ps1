@@ -17,7 +17,14 @@ if ($Dist) {
     $BootLogo = "$Root\patcher\forge-logo.png"
 } else {
     $JavaExe = 'java'
-    $ServerCp = (Get-Content "$Root\tools\cp.txt" -Raw).Trim() + ";$Root\forge\forge-gui-mtga\target\classes"
+    $classPathFile = "$Root\tools\cp.txt"
+    if (!(Test-Path -LiteralPath $classPathFile -PathType Leaf)) {
+        throw 'Missing tools\cp.txt. Generate the Forge server classpath using the Maven command in CONTRIBUTING.md.'
+    }
+    # Prefer the built reactor modules over dependency jars from the local Maven cache.
+    $moduleClasses = @('forge-gui-mtga', 'forge-gui', 'forge-ai', 'forge-game', 'forge-core') |
+        ForEach-Object { "$Root\forge\$_\target\classes" } | Where-Object { Test-Path -LiteralPath $_ -PathType Container }
+    $ServerCp = (@($moduleClasses) + @((Get-Content -LiteralPath $classPathFile -Raw).Trim())) -join ';'
     $GuiDir = "$Root\forge\forge-gui"
     $PatcherExe = "$Root\bridge\patcher-out\Patcher.exe"
     $BridgeDll = ''      # built from bridge\ForgeBridge against the target's Managed folder

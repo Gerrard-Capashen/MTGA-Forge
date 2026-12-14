@@ -47,6 +47,24 @@ var target = awake.Body.Instructions.Single(i =>
     i.OpCode == OpCodes.Call && i.Operand is MethodReference mr && mr.Name == "Coroutine_GameStartup");
 target.Operand = core.ImportReference(bridgeRun);
 Console.WriteLine("patched Bootstrap.Awake -> " + bridgeRun.FullName);
+var commanderExit = core.ImportReference(bridgeRun.DeclaringType.Methods.Single(m => m.Name == "ExitMatch"));
+var exitScene = core.GetType("MatchSceneManager").Methods.Single(m => m.Name == "OnExitMatchScene" &&
+    m.ReturnType.FullName == "System.Collections.IEnumerator");
+var exitIl = exitScene.Body.GetILProcessor();
+var exitReturn = exitScene.Body.Instructions.Single(i => i.OpCode == OpCodes.Ret);
+exitReturn.OpCode = OpCodes.Call;
+exitReturn.Operand = commanderExit;
+exitIl.InsertAfter(exitReturn, exitIl.Create(OpCodes.Ret));
+var reconnect = core.GetType("ConnectionManager").Methods.Single(m => m.Name == "Reconnect" &&
+    m.Parameters.Count == 2 && m.Parameters[0].ParameterType.FullName == "Core.Shared.Code.Connection.ConnectionType");
+var commanderReconnect = bridge.GetType("ForgeBridge.CommanderMenu").Methods.Single(m => m.Name == "OwnsReconnect");
+var reconnectIl = reconnect.Body.GetILProcessor();
+var nativeReconnect = reconnect.Body.Instructions[0];
+reconnectIl.InsertBefore(nativeReconnect, reconnectIl.Create(OpCodes.Ldarg_1));
+reconnectIl.InsertBefore(nativeReconnect, reconnectIl.Create(OpCodes.Call, core.ImportReference(commanderReconnect)));
+reconnectIl.InsertBefore(nativeReconnect, reconnectIl.Create(OpCodes.Brfalse, nativeReconnect));
+reconnectIl.InsertBefore(nativeReconnect, reconnectIl.Create(OpCodes.Ret));
+CommanderOverviewPatch.Apply(core, bridge);
 
 //   2. WrapperDeckUtilities.TryImportDeck(importString, cardDatabase, ...): first
 //      importString = ForgeBridge.DeckImport.Rewrite(importString, cardDatabase)   (loose name matching, skip unknown cards)
@@ -260,6 +278,22 @@ foreach (var ret in fmUpdate.Body.Instructions.Where(i => i.OpCode == OpCodes.Re
     fmp.InsertAfter(call, fmp.Create(OpCodes.Ret));
 }
 Console.WriteLine("patched FindMatchBladeView.UpdateViewFromSelection -> " + momirDeck.FullName);
+var commanderMenu = bridge.GetType("ForgeBridge.CommanderMenu");
+var commanderPlayButton = core.ImportReference(commanderMenu.Methods.Single(m => m.Name == "ConfigurePlayButton"));
+foreach (var ret in fmUpdate.Body.Instructions.Where(i => i.OpCode == OpCodes.Ret).ToList())
+{
+    ret.OpCode = OpCodes.Ldarg_0;
+    var call = fmp.Create(OpCodes.Call, commanderPlayButton);
+    fmp.InsertAfter(ret, call);
+    fmp.InsertAfter(call, fmp.Create(OpCodes.Ret));
+}
+var fmClick = fmView.Methods.Single(m => m.Name == "OnPlayButtonClicked");
+var fmc = fmClick.Body.GetILProcessor();
+var originalPlay = fmClick.Body.Instructions[0];
+fmc.InsertBefore(originalPlay, fmc.Create(OpCodes.Ldarg_0));
+fmc.InsertBefore(originalPlay, fmc.Create(OpCodes.Call, core.ImportReference(commanderMenu.Methods.Single(m => m.Name == "OpenFromPlay"))));
+fmc.InsertBefore(originalPlay, fmc.Create(OpCodes.Brfalse, originalPlay));
+fmc.InsertBefore(originalPlay, fmc.Create(OpCodes.Ret));
 
 //   6f. ZoneTransferGroup.Update: at the start, ForgeBridge.DrawTweaks.Apply(this) shortens the stagger cap of big draw groups
 //      (a mulligan's 7 new cards are dealt in 0.5 s instead of 1.5 s). Throws if the fields it sets moved.

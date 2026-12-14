@@ -52,6 +52,8 @@ Optional reading aid: `tools\decompile.ps1` decompiles the client assemblies we 
 
 ## Where things live
 
+For private Commander, use the [Commander build notes](docs/development.md#commander-development), [architecture and compatibility notes](docs/architecture.md#private-commander) and [fixture and regression guide](test/commander/README.md). Keep Forge engine work reviewable separately from the Arena client integration.
+
 Start with [docs/architecture.md](docs/architecture.md): diagrams of the pieces, a game, an online match and the trust model.
 
 

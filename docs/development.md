@@ -105,3 +105,22 @@ The patcher's hooks name methods in `Core.dll`. After an MTGA update:
 ### Brawl and Commander
 
 Brawl is Arena's format: its pool is every collectible Arena card, meaning a card in the main `[cards]` section of a set on Forge's Historic or Brawl set list, or on their `Additional` lists, minus the ban list of Forge's `Brawl` format, tabletop versions only (no "A-" cards). "Every card the client has" is wrong: the client also has cube-only cards, and Alchemy Dominaria (YDMU) lists the Power Nine under `[conjured]` (spellbook cards, never collectible). Forge's own Brawl set list lags behind Arena (Historic's is kept current), so only its ban list is used. Commander is Forge's `Commander` format (every card Forge implements, its ban list) and plays as `GameType.Commander` (40 life, commander damage) through `ForgeMatch.setCommanderGame`; any other deck with a commander plays Brawl (25 life, free mulligan). Archenemy: Sparky takes either: the client checks an event's deck against the single `DeckSelectFormat`, so its format `Archenemy` is the union of the two pools (Brawl's commander rule, the wider one). Both have Bot Play and Casual Play queues in the play blade's Brawl tab (`QueueType` "Brawl"), which `FormatLoc` names "EDH".
+
+## Commander development
+
+Follow [CONTRIBUTING.md](../CONTRIBUTING.md) to prepare your own Arena installation and set up Windows PowerShell, .NET SDK 8+, JDK 21, Maven and Python with protobuf. Check out the matching Commander-enabled Forge `mtga` revision under `forge/` before generating schemas. The two repositories share the contract described in [architecture](architecture.md#private-commander).
+
+```powershell
+.\tools\gen-protos.ps1 -ManagedDir '<Arena install>\MTGA_Data\Managed'
+Push-Location .\forge
+..\tools\apache-maven-3.9.9\bin\mvn.cmd -B -DskipTests -pl forge-gui-mtga -am test-compile dependency:build-classpath "-Dmdep.outputFile=$($PWD.Path)\..\tools\cp.txt"
+Pop-Location
+.\tools\forge-patch.ps1 -Target client -Source '<Arena install>'
+.\test\commander\smoke.ps1 -Client .\client
+```
+
+Run Maven from the Forge root so it finds Forge's settings. The source launcher prefers the built reactor classes over cached dependencies, so engine and adapter come from the same checkout. Schemas, generated bindings and the patched Arena copy stay local. For the reviewed Arena build `2026.66.0.15036.1347143` (Unity `6000.3.14f1`), the bridge was compiled and checked against the locally installed Managed assemblies. Repeat `check-bridge` and smoke-test Play, table initialization and match exit after an Arena update. Reflection fields and native object layout need an actual client test even when the patcher accepts the signatures.
+
+Use the standard launcher with `-Offline` and no relay environment settings to test solo. For a local Worker, pass both `-Coordinator ws://127.0.0.1:8787` and `-CommanderRelay ws://127.0.0.1:8787`. A separately authorized WSS origin can be configured through `FORGE_COMMANDER_RELAY` before starting the launcher. The standalone `-Commander` option also exposes Direct LAN and uses the same built server and decks.
+
+For bugs, reproduce in an isolated profile with Instant AI pacing and a local Worker. Record the viewer, logical seat, approximate time and native prompt or motion. Report redacted excerpts only. Raw traffic can contain short-lived credentials and private card information. See [Commander smoke tests](../test/commander/README.md).
