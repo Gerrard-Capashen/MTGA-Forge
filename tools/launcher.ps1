@@ -13,6 +13,7 @@
 #                matchmaking coordinator: nothing to set up. Both need the same MTGA build and MTGA-Forge version.
 #   -FriendCode  only pair with players who typed the same code (play a friend: both type e.g. 'blue-otter-7'); without it you meet random players
 #   -Offline     no online play (Casual Play shows an error; Bot Play works as always)        -Coordinator  another matchmaking server (wss://...)
+#   -Commander   open the private Commander lobby instead of the Arena main menu
 #   -P2P host|join  DEPRECATED direct link to one friend over a private network (-Peer <ip>[:port], -PeerKey): host waits on the peer port (30012 + 100*Instance)
 #   -NoPause     do not wait for Enter after an error (the launcher window uses it)
 #   -Firewall    also create the outbound-block firewall rule for the patched MTGA.exe (asks for administrator rights once)
@@ -30,12 +31,15 @@ param(
     [string]$PeerKey = '',
     [string]$FriendCode = '',
     [switch]$Offline,
+    [switch]$Commander,
     [switch]$SocialSpike,
     [string]$Coordinator = '',
     [string]$ClientArgs = '',
-    [switch]$NoPause
+    [switch]$NoPause,
+    [string]$CommanderRelay = ''
 )
 $ErrorActionPreference = 'Stop'
+$commanderOptions = @(if ($CommanderRelay) { "-Dmtga.commanderRelay=$CommanderRelay" } elseif ($Coordinator) { "-Dmtga.commanderRelay=$Coordinator" })
 . "$PSScriptRoot\layout.ps1"
 . "$PSScriptRoot\redact-log.ps1"
 $ports = 30003, 30010, 30011        # Match Door, Front Door, Art server (the client's defaults; the server's defaults)
@@ -118,6 +122,14 @@ try {
     } elseif ($Firewall) { & powershell @patchArgs -Only firewall -Firewall }
     if ($PatchOnly) { Write-Host 'Patched. Nothing started (-PatchOnly).'; exit 0 }
 
+    if ($Commander) {
+        Write-Host 'Opening the private Commander lobby...'
+        # The lobby opens only the prepared copy and manages its own loopback Match Door.
+        $ErrorActionPreference = 'Continue'
+        & $JavaExe -Xmx2g @commanderOptions -cp $ServerCp forge.mtga.peer.CommanderLobbyWindow $GuiDir $client $dataDir $Name
+        exit $LASTEXITCODE
+    }
+
     # -------------------------------------------------------------------------------------------- server
     # a server left over from a crashed session of this package
     Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object { $_.CommandLine -like '*forge.mtga.ForgeMtgaMain*' -and $_.CommandLine -like "*$dataDir*" -and $_.ExecutablePath -eq (Resolve-Path $JavaExe -ErrorAction SilentlyContinue).Path } |
@@ -138,7 +150,9 @@ try {
         if ($PeerKey) { $p2pArgs += "-Dmtga.peerkey=`"$PeerKey`"" }
         if ($P2P -eq 'host') { $busyPeer = @(Get-NetTCPConnection -State Listen -LocalPort $peerPort -ErrorAction SilentlyContinue); if ($busyPeer) { Stop-WithMessage "Peer port $peerPort is used by another program. Close it and start again." } }
     }
-    $jargs = @("-Dmtga.data=`"$dataDir`"", "-Dmtga.name=`"$Name`"", "-Dmtga.fdport=$($ports[1])", "-Dmtga.artport=$($ports[2])") + $p2pArgs + @('-cp', "`"$ServerCp`"", 'forge.mtga.ForgeMtgaMain', "`"$GuiDir`"", "`"$client`"", "$($ports[0])")
+    $commanderMenuKey = [Guid]::NewGuid().ToString('N')
+    $env:FORGE_COMMANDER_MENU_KEY = $commanderMenuKey
+    $jargs = @("-Dmtga.data=`"$dataDir`"", "-Dmtga.name=`"$Name`"", "-Dmtga.fdport=$($ports[1])", "-Dmtga.artport=$($ports[2])") + $p2pArgs + $commanderOptions + @('-cp', "`"$ServerCp`"", 'forge.mtga.ForgeMtgaMain', "`"$GuiDir`"", "`"$client`"", "$($ports[0])")
     Write-Host "Starting the Forge server (log: $serverLog)"
     $server = Start-Process $JavaExe -ArgumentList $jargs -WorkingDirectory $GuiDir -RedirectStandardOutput $serverLog -RedirectStandardError "$serverLog.err" -PassThru -WindowStyle Hidden
     $deadline = (Get-Date).AddSeconds(180)
@@ -174,6 +188,7 @@ try {
     Get-ChildItem Env: | Where-Object { $_.Name -like 'FORGEBRIDGE_*' } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
     foreach ($k in $aids.Keys) { Set-Item "Env:$k" $aids[$k] }
     $env:FORGEBRIDGE_FDPORT = "$($ports[1])"; $env:FORGEBRIDGE_ARTPORT = "$($ports[2])"; $env:FORGEBRIDGE_NAME = $Name; $env:FORGEBRIDGE_DATA = $dataDir
+    $env:FORGEBRIDGE_COMMANDER_MENU_KEY = $commanderMenuKey
     if ($SocialSpike) { $env:FORGEBRIDGE_SOCIAL = 'spike' } elseif (-not $Offline -and -not $P2P) { $env:FORGEBRIDGE_SOCIAL = 'online' }     # the client's friends UI on the coordinator's friends
     if ($Instance -gt 0 -and -not $ClientArgs) { $ClientArgs = '-screen-fullscreen 0 -screen-width 1280 -screen-height 720' }
     $sp = @{ FilePath = "$client\MTGA.exe"; WorkingDirectory = $client; PassThru = $true }

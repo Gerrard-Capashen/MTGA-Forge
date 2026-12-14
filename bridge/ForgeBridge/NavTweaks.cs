@@ -20,7 +20,10 @@ namespace ForgeBridge
                 foreach (var name in Hidden)
                 {
                     var f = navBar.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                    if (f?.GetValue(navBar) is Component c && c != null) c.gameObject.SetActive(false);
+                    if (f?.GetValue(navBar) is Component c && c != null)
+                    {
+                        c.gameObject.SetActive(false);
+                    }
                 }
             }
             catch (Exception e) { Log.Error("NavTweaks.Apply: " + e); }

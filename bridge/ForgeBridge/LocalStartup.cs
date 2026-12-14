@@ -22,6 +22,79 @@ namespace ForgeBridge
     /// </summary>
     public static class LocalStartup
     {
+        public static IEnumerator ExitMatch(IEnumerator nativeExit)
+        {
+            if (CommanderMenu.MatchActive) return ReturnToMenu(nativeExit);
+            if (DuelMode && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FORGEBRIDGE_COMMANDER_ROSTER")))
+                return ReturnToCommanderLobby();
+            return nativeExit;
+        }
+
+        private static IEnumerator ReturnToMenu(IEnumerator nativeExit)
+        {
+            try
+            {
+                var complete = CommanderMenu.Exit();
+                while (complete.MoveNext()) yield return complete.Current;
+                while (nativeExit.MoveNext()) yield return nativeExit.Current;
+            }
+            finally { CommanderMenu.EndExit(); }
+        }
+
+        internal static void EnterCommander(Wizards.Mtga.FrontDoorModels.NewMatchCreatedConfig config)
+        {
+            var matchmaking = Pantry.Get<Matchmaking>();
+            LocalMatch.InstallCertificateTrust();
+            matchmaking.SetupTournamentMatch();
+            Call(matchmaking, "OnMatchCreated", config);
+        }
+
+        private static IEnumerator ReturnToCommanderLobby()
+        {
+            Log.Info("Commander: returning to the lobby after leaving Arena's match scene.");
+            Pantry.Get<MatchManager>()?.Reset();
+            Application.Quit();
+            yield break;
+        }
+
+        private static IEnumerator WatchCommanderInterruption(string path)
+        {
+            while (!File.Exists(path) || SystemMessageManager.Instance == null)
+                yield return new WaitForSecondsRealtime(0.5f);
+            if (Pantry.Get<MatchManager>()?.MatchState == Wotc.Mtgo.Gre.External.Messaging.MatchState.MatchComplete)
+                yield break;
+
+            string reason;
+            try { reason = File.ReadAllText(path); }
+            catch (IOException) { reason = "connection-lost"; }
+            bool hostEnded = reason == "host-ended";
+            bool relayEnded = reason == "relay-ended";
+            Log.Info(hostEnded ? "Commander: host ended the session." : "Commander: match connection lost.");
+            SystemMessageManager.Instance.ShowMessage(hostEnded ? "Host ended the match" : relayEnded ? "Relay room ended" : "Connection lost",
+                hostEnded ? "The host left the private Commander match." :
+                    relayEnded ? "The coordinator room closed or reached its lifetime limit." :
+                    "The private match connection was interrupted. If the match is still running, you can rejoin from the launcher.",
+                "Return to launcher", () => Application.Quit(), null, null);
+        }
+
+        private static IEnumerator WatchCommanderExpiry(long expiry, string interruption)
+        {
+            var window = Wotc.Mtgo.Gre.External.Messaging.MatchState.GameInProgress;
+            while (true)
+            {
+                var match = Pantry.Get<MatchManager>();
+                if (File.Exists(interruption) || match?.MatchState == Wotc.Mtgo.Gre.External.Messaging.MatchState.MatchComplete)
+                    yield break;
+                if (match?.MatchState == window && SystemMessageManager.Instance != null &&
+                    DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= expiry - 600)
+                    break;
+                yield return new WaitForSecondsRealtime(5f);
+            }
+            SystemMessageManager.Instance.ShowMessage("Relay room lifetime",
+                "The private room may reach its three-hour limit soon. The estimate includes time spent in the lobby.",
+                "Continue playing", () => { }, null, null);
+        }
+
         /// <summary>FORGEBRIDGE_MODE=duel: old path straight into a duel (scripted rig recipes). Default: menus via the local Front Door.</summary>
         public static readonly bool DuelMode = string.Equals(Environment.GetEnvironmentVariable("FORGEBRIDGE_MODE"), "duel", StringComparison.OrdinalIgnoreCase);
         public static readonly int FdPort = int.TryParse(Environment.GetEnvironmentVariable("FORGEBRIDGE_FDPORT"), out var fp) ? fp : 30010;
@@ -98,6 +171,14 @@ namespace ForgeBridge
             bootstrap.StartCoroutine(DuelCamera.Watch());
             bootstrap.StartCoroutine(DebugShots.Run());
             bootstrap.StartCoroutine(DebugClicks.Run());
+            bootstrap.StartCoroutine(CommanderMenu.Watch());
+            string interruption = Environment.GetEnvironmentVariable("FORGEBRIDGE_COMMANDER_INTERRUPTION");
+            if (DuelMode && !string.IsNullOrEmpty(interruption))
+            {
+                bootstrap.StartCoroutine(WatchCommanderInterruption(interruption));
+                if (long.TryParse(Environment.GetEnvironmentVariable("FORGEBRIDGE_COMMANDER_EXPIRY"), out long expiry))
+                    bootstrap.StartCoroutine(WatchCommanderExpiry(expiry, interruption));
+            }
             IEnumerator stage = Stages(bootstrap);
             while (true)
             {
