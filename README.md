@@ -31,6 +31,7 @@ Every card is free. Every cosmetic is earned by playing. Nothing is ever sold.
 | **Best of three** | Full matches with sideboarding against the Forge AI, a friend or a ranked opponent; the loser of each game chooses to play or draw |
 | **Drafts** | Premier Draft at one table with other players (including the Vintage Cube, Power Nine included); Quick Draft against Forge bots, offline |
 | **Casual modes** | Brawl with your commander in the command zone, Momir Basic, and an Archenemy event against Sparky, the AI Archenemy |
+| **Private multiplayer Commander** | Private free-for-all tables for two to four occupied seats, with Forge AI, friend invitations and a native table view |
 | **Mastery track** | Every avatar, sleeve, companion, emote and title in the client, two rewards per level, earned by playing |
 | **Daily quests** | Three a day, each with a free swap, all paying mastery XP |
 | **Friends and challenges** | The client's own Friends list, invites, and direct challenges in every format, best of one or best of three |
@@ -64,6 +65,10 @@ The launcher isn't code-signed yet, so Windows SmartScreen may warn the first ti
 **Updates.** You download the zip once. When the launcher opens it checks GitHub for a newer release. If there is one, it shows **Update now**, which you press before playing: it downloads only what changed (usually a few MB), checks it, installs it and restarts itself. Updates are signed: the launcher installs nothing that wasn't signed with the project's release key. It never updates while the game is running. Your decks and identity live in `<folder>\data` and survive updates.
 
 **Uninstall.** Press **Uninstall...** in the launcher and tick what to remove. Your MTGA install is never touched.
+
+### Private Commander
+
+With a matching MTGA Forge and Forge build, open **Play → EDH → Custom Play: Commander** to play against AI, host or join. The [Commander guide](docs/private-commander.md) covers decks, invitations, in-match controls and reconnecting.
 
 ## How it works
 
