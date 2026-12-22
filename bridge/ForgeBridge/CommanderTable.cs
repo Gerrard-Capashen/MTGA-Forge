@@ -51,7 +51,7 @@ namespace ForgeBridge
         private float checkedAspect;
         private bool checkedOverview;
         private bool environmentChecked;
-        private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
+        private readonly RendererSuppression hiddenRenderers = new RendererSuppression();
         private readonly HashSet<DuelScene_AvatarView> checkedAvatars = new HashSet<DuelScene_AvatarView>();
         private readonly HashSet<Image> hiddenNamePlates = new HashSet<Image>();
         private readonly ConditionalWeakTable<PlayerTimeoutDisplay, CanvasGroup> timeoutGroups =
@@ -217,7 +217,7 @@ namespace ForgeBridge
                     // The stock duel's broad avatar shadow can cover cards in the fitted table.
                     foreach (var sprite in avatar.GetComponentsInChildren<SpriteRenderer>(true))
                         if (sprite.name == "Shadow" && sprite.transform.parent?.name == "SortingGroup")
-                            HideRenderer(sprite);
+                            hiddenRenderers.Hide(sprite);
                 }
                 var anchor = camera.WorldToScreenPoint(avatar.LifeDisplayPosition.position);
                 bool showCounts = avatar.Model?.Status == PlayerStatus.InGame && anchor.z > 0 &&
@@ -481,14 +481,9 @@ namespace ForgeBridge
                 environment == game.gameObject.scene) return;
             foreach (var root in environment.GetRootGameObjects())
                 foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
-                    HideRenderer(renderer);
-        }
-
-        private void HideRenderer(Renderer renderer)
-        {
-            if (renderer.forceRenderingOff) return;
-            hiddenRenderers.Add(renderer);
-            renderer.forceRenderingOff = true;
+                    // Card parts may be pooled under the environment before a view claims them.
+                    if (!renderer.GetComponentInParent<CDCPart>(true) && !renderer.GetComponentInParent<BASE_CDC>(true))
+                        hiddenRenderers.Hide(renderer);
         }
 
         private static void Anchor(Transform root, Transform reference, Vector2 point) =>
@@ -510,8 +505,7 @@ namespace ForgeBridge
             if (current == this) current = null;
             damageHud?.Destroy();
             playmats?.Destroy();
-            foreach (var renderer in hiddenRenderers)
-                if (renderer) renderer.forceRenderingOff = false;
+            hiddenRenderers.Release();
             foreach (var plate in hiddenNamePlates)
                 if (plate) plate.enabled = true;
             RestoreCamera();

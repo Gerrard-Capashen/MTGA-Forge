@@ -324,6 +324,7 @@ internal static class CommanderOverviewPatch
         countIl.InsertBefore(countEntry, countIl.Create(OpCodes.Starg, zoneCounts.Parameters[0]));
 
         ApplyTransfers(core, table.Module.GetType("ForgeBridge.CommanderTransfers"));
+        ApplyHandRendererRestore(core, table.Module.GetType("ForgeBridge.RendererSuppression"));
     }
 
     private static void ApplyTransfers(ModuleDefinition core, TypeDefinition transfers)
@@ -367,5 +368,24 @@ internal static class CommanderOverviewPatch
             moveIl.Create(OpCodes.Call, Hook("Fit"))
         }) moveIl.InsertBefore(events, instruction);
         move.Body.MaxStackSize = Math.Max(10, move.Body.MaxStackSize);
+    }
+
+    private static void ApplyHandRendererRestore(ModuleDefinition core, TypeDefinition suppression)
+    {
+        var updateParts = core.GetType("BASE_CDC").Methods.Single(m => m.Name == "UpdateParts" &&
+            m.Parameters.Count == 2 && m.Parameters[0].ParameterType.Name == "ICardDataAdapter");
+        var restore = core.ImportReference(suppression.Methods.Single(m => m.Name == "RestoreLocalHand"));
+        var il = updateParts.Body.GetILProcessor();
+        foreach (var exit in updateParts.Body.Instructions.Where(i => i.OpCode == OpCodes.Ret).ToArray())
+        {
+            // Reuse the original instruction so existing branches to the return also run the hook.
+            exit.OpCode = OpCodes.Ldarg_0;
+            var model = il.Create(OpCodes.Ldarg_1);
+            var call = il.Create(OpCodes.Call, restore);
+            il.InsertAfter(exit, model);
+            il.InsertAfter(model, call);
+            il.InsertAfter(call, il.Create(OpCodes.Ret));
+        }
+        updateParts.Body.MaxStackSize = Math.Max(updateParts.Body.MaxStackSize, 2);
     }
 }

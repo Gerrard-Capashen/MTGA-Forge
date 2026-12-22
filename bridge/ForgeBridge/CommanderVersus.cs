@@ -51,6 +51,7 @@ namespace ForgeBridge
         private readonly List<Portrait> portraits = new List<Portrait>(4);
         private readonly List<Graphic> stockFaces = new List<Graphic>(4);
         private readonly List<Renderer> stockDecks = new List<Renderer>();
+        private readonly RendererSuppression hiddenDecks = new RendererSuppression();
         private readonly List<MeshRendererReferenceLoader> deckArt = new List<MeshRendererReferenceLoader>();
         private readonly List<GameObject> stockDetails = new List<GameObject>();
         private static CommanderVersus active;
@@ -319,7 +320,7 @@ namespace ForgeBridge
             foreach (var face in stockFaces)
                 if (face && face.enabled) face.enabled = false;
             foreach (var renderer in stockDecks)
-                if (renderer) renderer.forceRenderingOff = true;
+                hiddenDecks.Hide(renderer);
             foreach (var detail in stockDetails)
                 if (detail && detail.activeSelf) detail.SetActive(false);
 
@@ -360,6 +361,8 @@ namespace ForgeBridge
             bool show = alpha > .08f && nativeDeck.gameObject.activeInHierarchy;
             if (deck.activeSelf != show) deck.SetActive(show);
         }
+
+        private void OnDisable() => hiddenDecks.Release();
 
         private void OnDestroy()
         {

@@ -23,6 +23,7 @@ namespace ForgeBridge
         private DeckView[] tiles;
         private TextMeshProUGUI[][] tileLabels;
         private Renderer[][] tileMeshes;
+        private readonly RendererSuppression hiddenDeckMeshes = new RendererSuppression();
         private Renderer[] boxes;
         private readonly Vector3[] corners = new Vector3[4];
         private Vector2 viewport;
@@ -200,7 +201,12 @@ namespace ForgeBridge
                 }
                 bool visible = meshViewport.Overlaps(Rect.MinMaxRect(min.x, min.y, max.x, max.y));
                 foreach (var mesh in tileMeshes[tile])
-                    if (mesh) mesh.forceRenderingOff = !visible;
+                {
+                    if (!mesh || !mesh.transform.IsChildOf(tiles[tile].transform) || visible)
+                        hiddenDeckMeshes.Restore(mesh);
+                    else
+                        hiddenDeckMeshes.Hide(mesh);
+                }
             }
         }
 
@@ -238,6 +244,12 @@ namespace ForgeBridge
             backing.localScale = new Vector3(scale, scale, 1f);
             frameCenter.z = depth;
             backing.position = menuCamera.ScreenToWorldPoint(frameCenter);
+        }
+
+        private void OnDisable()
+        {
+            hiddenDeckMeshes.Release();
+            scrollPosition = new Vector2(float.NaN, float.NaN);
         }
 
         private void OnDestroy()
