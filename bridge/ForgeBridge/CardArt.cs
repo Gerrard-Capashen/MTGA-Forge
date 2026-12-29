@@ -55,18 +55,23 @@ namespace ForgeBridge
                 lock (crops)
                 {
                     if (loggedFormats.Add(format ?? "<null>")) Log.Info("art crop requested: format '" + (format ?? "<null>") + "' ratio " + ((provider as Wotc.Mtga.Cards.ArtCrops.IArtCropProvider)?.GetFormat(format)?.Ratio.ToString() ?? "unknown") + " path " + artPath);
-                    if (format == null) return null;
-                    if (crops.TryGetValue(format, out var cached)) return cached;
+                    // The full-height colorless frame can request the art with an empty crop name.
+                    // Keep the left third (Morophon's head) in the art window. Cache this
+                    // separately from the centered crop used by explicitly frameless views.
+                    bool unnamed = string.IsNullOrWhiteSpace(format);
+                    if (unnamed) format = "Frameless";
+                    string key = unnamed ? "" : format;
+                    if (crops.TryGetValue(key, out var cached)) return cached;
                     var f = (provider as Wotc.Mtga.Cards.ArtCrops.IArtCropProvider)?.GetFormat(format);
                     Wotc.Mtga.Cards.ArtCrops.ArtCrop crop = null;
                     if (f != null && f.Ratio > 0.05f && Math.Abs(f.Ratio - SourceRatio) / SourceRatio > 0.02f)
                     {
                         float r = f.Ratio;
                         crop = new Wotc.Mtga.Cards.ArtCrops.ArtCrop();
-                        if (r < SourceRatio) { float xs = r / SourceRatio; crop.ScaleOffset = new Vector4(xs, 1f, (1f - xs) / 2f, 0f); }
+                        if (r < SourceRatio) { float xs = r / SourceRatio; crop.ScaleOffset = new Vector4(xs, 1f, (1f - xs) / (unnamed ? 3f : 2f), 0f); }
                         else { float ys = SourceRatio / r; crop.ScaleOffset = new Vector4(1f, ys, 0f, (1f - ys) / 2f); }
                     }
-                    crops[format] = crop;
+                    crops[key] = crop;
                     return crop;
                 }
             }

@@ -126,6 +126,9 @@ function Wait-ServerUp($logFile, $proc) {
 # Clicks are scripted click recipes (times in seconds after launch). Server = capture (GRE traffic) + stdout ([mtga] lines).
 function Pass-Clicks($from, $to, $step) { ($from..$to | Where-Object { ($_ - $from) % $step -eq 0 } | ForEach-Object { "$($_):promptbutton_primary" }) -join ',' }
 $recipes = [ordered]@{
+    'morophon' = @{ Deck = 'rig'; Rig = 'morophon'; Seconds = 80; Shots = '48,56'; Clicks = '60:keep'
+        Server = @('rig: Morophon', 'art 9\d{6} served'); Capture = @()
+        Note = 'Morophon in the opening hand and the colorless card frame' }
     'nc' = @{ Deck = 'newcards'; Rig = 'nc'; Seconds = 80; Shots = '44,60'; Clicks = '45:keep,52:hand0|dbl'
         Server = @('rig: Blade of the Bloodchief', 'art 9\d{6} served'); Capture = @('actionType: ActionType_Cast grpId: 9\d{6}')
         Note = 'generated card (CardDbBuilder) cast, art from the Scryfall server' }
