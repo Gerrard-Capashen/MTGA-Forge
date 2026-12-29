@@ -126,6 +126,30 @@ function Wait-ServerUp($logFile, $proc) {
 # Clicks are scripted click recipes (times in seconds after launch). Server = capture (GRE traffic) + stdout ([mtga] lines).
 function Pass-Clicks($from, $to, $step) { ($from..$to | Where-Object { ($_ - $from) % $step -eq 0 } | ForEach-Object { "$($_):promptbutton_primary" }) -join ',' }
 $recipes = [ordered]@{
+    'minusx' = @{ Deck = 'rig'; Rig = 'minusx'; Seconds = 96; Shots = '43,49,55,64,72'; Clicks = '33:keep,40:cdc #184|primary,42:dump,46:text~stun,48:dump,51:upbutton,53:upbutton,57:confirmbuttonarea,61:cdc #185|primary,66:promptbutton_primary,69:dump'
+        Server = @('asking number 0\.\.3'); Capture = @('CLIENT -> .*NumericInputResp.*numericInputValue: 2', 'CounterRemoved', 'CounterAdded'); Note = 'Choose X on Chandra and stun the opposing Ornithopter' }
+    'provisioner' = @{ Deck = 'rig'; Rig = 'provisioner'; Seconds = 77; Shots = '46,53'; Clicks = '32:keep,39:cdc #182|dbl,45:dump,48:text=food'
+        Server = @('asking a choice among .*Food, Treasure'); Capture = @('CLIENT -> .*SelectNResp.*ids: 1 ', 'TokenCreated'); Note = 'Choose Food on landfall' }
+    'submersible' = @{ Deck = 'rig'; Rig = 'submersible'; Seconds = 75; Shots = '46,52,59'; Clicks = '32:keep,39:bf3|primary,41:dump,43:text=activate ability,48:bf4|primary,53:promptbutton_primary,56:promptbutton_primary'
+        Server = @('asking select 0\.\.2'); Capture = @('CLIENT -> .*SelectNResp.*ids: 185', 'TappedUntappedPermanent'); Note = 'Tap Grizzly Bears instead of the Vehicle to pay for waterbend' }
+    'morphundo' = @{ Deck = 'rig'; Rig = 'morphundo'; Seconds = 91; Shots = '47,56,67'; Clicks = '33:keep,38:fullcontrol,42:cdc #184|dbl,49:undobutton,54:dump,58:hand0|dbl,61:promptbutton_primary,64:promptbutton_primary'
+        Server = @('undo: cast of .* taken back'); Capture = @('CLIENT -> .*UndoReq', 'CLIENT -> .*PerformAutoTapActionsResp', 'ZoneTransfer\(\d+ 27 28 Resolve\)'); Note = 'Undo a face-down cast, cast it again and pay three' }
+    'den' = @{ Deck = 'rig'; Rig = 'choices'; Seconds = 77; Shots = '44,53'; Clicks = '33:keep,40:cdc #193|dbl,43:dump,47:text~cast face down,50:promptbutton_primary'
+        Server = @('asking a choice among .*Cast face down'); Capture = @('CLIENT -> .*SelectNResp.*ids: 2', 'ZoneTransfer\(\d+ 27 28 Resolve\)'); Note = 'Choose the face-down cost of Den Protector' }
+    'blight' = @{ Deck = 'rig'; Rig = 'choices'; Seconds = 85; Shots = '44,53,61'; Clicks = '33:keep,40:cdc #192|dbl,43:dump,46:text~blight,50:cdc #191|primary,54:dump,57:cdc #190|primary,59:promptbutton_primary'
+        Server = @('asking cost selection 1 of'); Capture = @('CLIENT -> .*EffectCostResp.*ids: 190', 'CounterAdded', 'Destroy\),ModifiedLife'); Note = 'Pay the blight cost with a selected creature' }
+    'sozin' = @{ Deck = 'rig'; Rig = 'sozin'; Seconds = 105; Shots = '56,61,68,76,86'; Clicks = '33:keep,39:promptbutton_primary,42:promptbutton_primary,46:promptbutton_primary,50:promptbutton_primary,54:promptbutton_primary,58:upbutton,60:upbutton,63:confirmbuttonarea,66:dump,70:cdc #186|primary,73:promptbutton_primary,78:promptbutton_primary,82:dump'
+        Server = @('asking number 0\.\.[1-9]'); Capture = @('SERVER -> NumericInputReq', 'CLIENT -> .*NumericInputResp.*numericInputValue: 2', 'SERVER -> SelectTargetsReq .*promptId: 10 ', 'ZoneTransfer\(\d+ 43 28 Return\)'); Note = 'Choose X after Sozin deals combat damage' }
+    'construct' = @{ Deck = 'rig'; Rig = 'construct'; Seconds = 122; Shots = '68,75,86,93,104'; Clicks = '33:keep,40:cdc #185|dbl,53:promptbutton_primary,58:promptbutton_primary,64:bf4|primary,69:text~create a 0/0,74:dump,78:promptbutton_primary,88:bf5|primary,94:text~create a 0/0,99:promptbutton_primary,103:dump'
+        Server = @('rig: Urza'); Capture = @('TokenCreated'); Note = 'Inspect Construct stats through multiple turns' }
+    'powder' = @{ Deck = 'rig'; Rig = 'powder'; Seconds = 84; Shots = '51,60'; Clicks = '45:mulliganbutton,55:promptbutton_primary'
+        Server = @('asking optional \(Serum Powder'); Capture = @('CLIENT -> .*OptionalActionResp.*OptionResponse_Allow_Yes', 'ZoneTransfer\(\d+ 32 29 Exile\)'); Note = 'Exile the opening hand without spending a mulligan' }
+    'angel' = @{ Deck = 'rig'; Rig = 'angel'; Seconds = 68; Shots = '38,47,54'; Clicks = '32:keep,39:cdc #186|dbl,42:cdc #187|dbl,49:cdc #186|dbl'
+        Server = @('rig: Illusory Angel'); Capture = @('CLIENT -> .*ActionType_Cast .*instanceId: 187','CLIENT -> .*ActionType_Cast .*instanceId: 186'); Note = 'Only Ornithopter is legal first, then Illusory Angel' }
+    'waterbend' = @{ Deck = 'rig'; Rig = 'waterbend'; Seconds = 75; Shots = '46,52,59'; Clicks = '32:keep,39:bf5|primary,41:dump,43:text=activate ability,48:bf6|primary,53:promptbutton_primary,56:promptbutton_primary'
+        Server = @('asking select 1\.\.2'); Capture = @('CLIENT -> .*SelectNResp.*ids: 187', 'TappedUntappedPermanent'); Note = 'Activate Katara with five Islands and one creature' }
+    'duress' = @{ Deck = 'rig'; Rig = 'duress'; Seconds = 94; Shots = '47,55,67,76'; Clicks = '32:keep,38:cdc #182|dbl,42:player #2,49:cdc #184|primary,52:promptbutton_primary,58:promptbutton_primary,62:promptbutton_primary,66:promptbutton_primary,70:promptbutton_primary,73:dump'
+        Server = @('rig: Duress'); Capture = @('CLIENT -> .*SelectNResp.*ids: 184','ZoneTransfer\(\d+ 41 42 Draw\)'); Note = 'Discard Lightning Bolt and inspect the next opposing draw' }
     'morophon' = @{ Deck = 'rig'; Rig = 'morophon'; Seconds = 80; Shots = '48,56'; Clicks = '60:keep'
         Server = @('rig: Morophon', 'art 9\d{6} served'); Capture = @()
         Note = 'Morophon in the opening hand and the colorless card frame' }
@@ -244,6 +268,40 @@ function Run-Recipe($name, $r) {
     Check 'no server exceptions' ($srvEx.Count -eq 0) (($srvEx | Select-Object -First 1) -join '')
     foreach ($re in $r.Server) { Check "server log: $re" (($srv -match $re).Count -gt 0) }
     foreach ($re in $r.Capture) { Check "capture: $re" (($cap -match $re).Count -gt 0) }
+    if ($r.Rig -eq 'powder') {
+        $hands = @($cap -match 'SERVER -> MulliganReq .*NumberOfCards.*numberValue: 7 ')
+        Check 'Serum Powder preserves the mulligan allowance' ($hands.Count -eq 2)
+    }
+    if ($r.Rig -eq 'construct') {
+        # Strip rich text to check the stats displayed by Arena after each activation.
+        $first = @(Get-Content "$dir\shots\dump_74.txt" -ErrorAction SilentlyContinue) -replace '<[^>]+>', ''
+        $both = @(Get-Content "$dir\shots\dump_103.txt" -ErrorAction SilentlyContinue) -replace '<[^>]+>', ''
+        Check 'first Construct shows 2/2' (@($first -match 'Battlefield /CDC .*2/2 / Construct').Count -eq 1)
+        Check 'both Constructs show 3/3' (@($both -match 'Battlefield /CDC .*3/3 / Construct').Count -eq 2)
+    }
+    if ($r.Rig -eq 'duress') {
+        $hand = @(Get-Content "$dir\shots\dump_73.txt" -ErrorAction SilentlyContinue | Where-Object { $_ -match 'OpponentHand_' })
+        $afterDiscard = $false
+        $hidden = 0
+        foreach ($line in $cap) {
+            if ($line -match '42 43 Discard\)') { $afterDiscard = $true }
+            if ($afterDiscard -and $line -match 'ZoneTransfer\((\d+) 41 42 Draw\)') {
+                $card = "CDC #$($Matches[1]) "
+                $entry = @($hand | Where-Object { $_.Contains($card) })
+                if ($entry.Count) {
+                    Check "later draw $card stays hidden" ($entry[0] -match '\[\]$')
+                    $hidden++
+                }
+            }
+        }
+        Check 'known and hidden cards coexist after Duress' ($hidden -gt 0 -and ($hand -match 'Hill Giant|Mountain').Count -gt 0)
+    }
+    if ($r.Rig -eq 'angel') {
+        $offers = @($srv -match 'MAIN1 offering')
+        $casts = @($cap -match 'CLIENT -> .*ActionType_Cast ')
+        Check 'Angel unavailable before first spell' ($offers.Count -gt 0 -and $offers[0] -notmatch '186:ActionType_Cast')
+        Check 'Ornithopter cast before Angel' ($casts.Count -ge 2 -and $casts[0] -match 'instanceId: 187 ' -and $casts[1] -match 'instanceId: 186 ')
+    }
     foreach ($re in $r.Player) { Check "Player.log: $re" (($pl -match $re).Count -gt 0) }
     if ($r.StartHooks) { $n = ($srv -match 'FD StartHook').Count; Check "FD StartHook x$($r.StartHooks)" ($n -ge $r.StartHooks) "seen $n" }
     foreach ($s in ($r.Shots -split ',')) {

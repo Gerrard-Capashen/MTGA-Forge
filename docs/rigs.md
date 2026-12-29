@@ -90,6 +90,8 @@ reproduce a bug or regression-test a feature without playing to it by chance. Ri
 | `scepter`, `evoke`, `passage`, `color`, `bos` | specific cards in hand/play | spell-by-effect, evoke, land choices, Boseiju/Cavern |
 | `angel` | Illusory Angel and Ornithopter | Angel is unavailable until another spell has been cast |
 | `choices` | Requiting Hex, Den Protector, Tireless Provisioner | Pick a creature to blight, cast normally or face down, choose Food or Treasure |
+| `provisioner` | Tireless Provisioner and a Forest | Select Food on landfall |
+| `submersible` | Invasion Submersible, three Islands and Grizzly Bears | Waterbend with just the Bears, leaving the Vehicle untapped |
 | `morphundo` | Brine Elemental and three Islands | Undo payment, immediately cast face down again, inspect the printed card |
 | `construct` | Urza's Saga and Darksteel Relic | Each Construct enters with its artifact bonus |
 | `waterbend` | Katara, Grizzly Bears and five Islands | Select one or two contributors to pay six |
@@ -97,6 +99,8 @@ reproduce a bug or regression-test a feature without playing to it by chance. Ri
 | `powder` | Serum Powder in hand | Choose Mulligan, accept Powder, check exile and unchanged mulligan count |
 | `morophon` | Morophon in hand | Inspect colorless card art with `tools\verify.ps1 -Only morophon` |
 | `nc`, `nf`, `et`, `sire`, `fc`, `nyk`, `pt*` | see `rigHand` / `ForgeMtgaMain.decks` comments | CardDbBuilder cards, Eldrazi, restricted mana, Full Control, Nykthos, playtest |
+
+Run the patched client with `tools\verify.ps1 -SkipSelfPlay -Only minusx,provisioner,submersible,morphundo,den,blight,sozin,construct,powder,angel,waterbend,duress` after building the server. The `den` and `blight` recipes use separate runs of the `choices` board. Check the screenshots alongside the protocol assertions, especially the stats on the Constructs and the card backs after Duress. The clicks assume the English client.
 
 For the December reports above, run SelfPlay with `-Dmtga.deck=rig -Dselfplay.ai=plains` to use the rig decks. The default playtest deck can introduce unrelated spells and choices.
 
