@@ -126,6 +126,10 @@ function Wait-ServerUp($logFile, $proc) {
 # Clicks are scripted click recipes (times in seconds after launch). Server = capture (GRE traffic) + stdout ([mtga] lines).
 function Pass-Clicks($from, $to, $step) { ($from..$to | Where-Object { ($_ - $from) % $step -eq 0 } | ForEach-Object { "$($_):promptbutton_primary" }) -join ',' }
 $recipes = [ordered]@{
+    'lwaxana' = @{ Deck = 'rig'; Rig = 'lwaxana'; Seconds = 84; Shots = '38,45,53,60'; Clicks = '32:keep,37:dump,41:promptbutton_secondary,46:dump,50:promptbutton_primary,55:promptbutton_primary'
+        Server = @('asking optional \(untap Lwaxana'); Capture = @('CLIENT -> .*OptionalActionResp.*Cancel_No'); Note = 'Decline the optional untap during the untap step' }
+    'wrangler' = @{ Deck = 'rig'; Rig = 'wrangler'; Seconds = 85; Shots = '56,66'; Clicks = '32:keep,39:promptbutton_primary,43:promptbutton_primary,47:promptbutton_primary,51:promptbutton_primary,55:dump,60:text=done'
+        OptionalClicks = @('text=done'); Server = @('asking trigger order'); Capture = @('OptionContext_Stacking', 'CLIENT -> .*SelectNResp', 'SERVER -> SelectNReq .*promptId: (?:1216|1219) '); Note = 'Order Targ Wrangler and the delayed Klingon sacrifice' }
     'fd-draft' = @{ Menu = $true; Rig = 'draftprint'; Seconds = 122; Shots = '67,88,103'
         Clicks = '51:text=play,57:text=events,63:eventtile - (quickdraft_one)/container/hitbox,70:text=start,94:text~thrill of possibility@0,100:text=confirm pick,105:dump'
         Server = @('FD quick draft ONE .*started', 'draftprint first slot 83851'); Note = 'Pick the ONE printing of Thrill of Possibility' }

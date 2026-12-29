@@ -27,6 +27,7 @@ namespace ForgeBridge
             { "Forge/Challenge/DeckType_Historic", "Historic" },
             { "Forge/Challenge/DeckType_Timeless", "Timeless (All Cards)" },
             { "Forge/Challenge/DeckType_Forty", "40-Card Deck" },
+            { "Forge/Challenge/DeckType_Commander", "Commander" },
             { "MainNav/DeckFormat/Timeless", "Timeless (All Cards)" },
             { "MainNav/DeckFormat/Pioneer", "Pioneer" },
             { "MainNav/DeckFormat/Modern", "Modern" },
