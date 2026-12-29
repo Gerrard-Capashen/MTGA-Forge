@@ -84,6 +84,7 @@ The patcher's hooks name methods in `Core.dll`. After an MTGA update:
 - Our engine changes are a few hooks (`ComputerUtil`, `GameRules`, `CopyPermanentEffect`, `MakeCardEffect`, `Card`, `Cost`). They usually merge cleanly; the real risk is API drift in what `forge-gui-mtga` uses, which only the compile shows (for example `getUserAgent()` moving from `BuildInfo` to `IGuiBase`).
 - `MtgaController` extends `PlayerControllerAi`, so upstream AI changes reach the human seat: check new `PlayerController` hooks against what it overrides.
 - A new set in Forge's editions (with a booster template, in Standard) becomes `QuickDraft_<SET>` and the premier set on its own once the client has its cards. Add its name and blurb to `SetBlurbs.cs`.
+- Quick and premier drafts use the booster card's own edition and collector number for the Arena printing ID. This keeps bonus sheets in their original sets. `CardDb.draftGrpId` prefers an eligible primary printing with the same title, set and number, then one with the same title and set, then the ordinary name lookup. Dominaria uses DOM in Forge and DAR in Arena. Keep the same lookup for event previews, pack IDs, pick validation and saved pools. Existing courses keep their stored IDs.
 - In a dev tree `forge-patch.ps1` rebuilds the card DB only when `CardDbBuilder.java` changes, not when Forge's card data does: after a merge run it with `-BuildServer -Only bridge,patch,carddb,manifest`. The new DB changes the card DB fingerprint used for online pairing.
 
 ## Testing

@@ -104,6 +104,12 @@ Run the patched client with `tools\verify.ps1 -SkipSelfPlay -Only minusx,provisi
 
 For the December reports above, run SelfPlay with `-Dmtga.deck=rig -Dselfplay.ai=plains` to use the rig decks. The default playtest deck can introduce unrelated spells and choices.
 
+## Draft printing check
+
+Run `tools\verify.ps1 -Only fd-draft -SkipSelfPlay` after building the server. The recipe uses an isolated profile under the run's output folder. The `draftprint` rig puts Thrill of Possibility (ONE #151) in the first Quick Draft pack. Arena sorts the pack for display. Check the art in the 88-second screenshot and the picked card in the 103-second screenshot. The recipe verifies the printing ID and the transition to pick two.
+
+For a complete draft, run `forge.mtga.fd.PremierCheck` with `-Dmtga.premier.set=ONE` from `forge/forge-gui`. It checks the Quick Draft pool after reload and plays through premier set and cube drafts against bots.
+
 ## Adding a rig
 
 1. `ForgeMtgaMain.decks`: add an `if ("<rig>".equals(rig))` block setting the decks.

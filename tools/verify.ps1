@@ -126,6 +126,9 @@ function Wait-ServerUp($logFile, $proc) {
 # Clicks are scripted click recipes (times in seconds after launch). Server = capture (GRE traffic) + stdout ([mtga] lines).
 function Pass-Clicks($from, $to, $step) { ($from..$to | Where-Object { ($_ - $from) % $step -eq 0 } | ForEach-Object { "$($_):promptbutton_primary" }) -join ',' }
 $recipes = [ordered]@{
+    'fd-draft' = @{ Menu = $true; Rig = 'draftprint'; Seconds = 122; Shots = '67,88,103'
+        Clicks = '51:text=play,57:text=events,63:eventtile - (quickdraft_one)/container/hitbox,70:text=start,94:text~thrill of possibility@0,100:text=confirm pick,105:dump'
+        Server = @('FD quick draft ONE .*started', 'draftprint first slot 83851'); Note = 'Pick the ONE printing of Thrill of Possibility' }
     'minusx' = @{ Deck = 'rig'; Rig = 'minusx'; Seconds = 96; Shots = '43,49,55,64,72'; Clicks = '33:keep,40:cdc #184|primary,42:dump,46:text~stun,48:dump,51:upbutton,53:upbutton,57:confirmbuttonarea,61:cdc #185|primary,66:promptbutton_primary,69:dump'
         Server = @('asking number 0\.\.3'); Capture = @('CLIENT -> .*NumericInputResp.*numericInputValue: 2', 'CounterRemoved', 'CounterAdded'); Note = 'Choose X on Chandra and stun the opposing Ornithopter' }
     'provisioner' = @{ Deck = 'rig'; Rig = 'provisioner'; Seconds = 77; Shots = '46,53'; Clicks = '32:keep,39:cdc #182|dbl,45:dump,48:text=food'
@@ -199,6 +202,10 @@ function Run-Recipe($name, $r) {
     }
     $sw = [Diagnostics.Stopwatch]::StartNew()
     Stop-Ours
+    if ($r.Rig -eq 'draftprint') {
+        # Never join a test draft on the player's saved course.
+        $DataDir = (New-Item -ItemType Directory -Force "$dir\profile").FullName
+    }
     if ($r.FreshPrefs) { Remove-Item "$DataDir\preferences.json" -Force -ErrorAction SilentlyContinue }
     $srvLog = "$dir\server.log"; $capLog = "$dir\capture.log"
     $jargs = @("-Dmtga.fdport=$FdPort", "-Dmtga.artport=$ArtPort", "-Dmtga.data=`"$DataDir`"", "-Dmtga.capture=`"$capLog`"")
@@ -268,6 +275,11 @@ function Run-Recipe($name, $r) {
     Check 'no server exceptions' ($srvEx.Count -eq 0) (($srvEx | Select-Object -First 1) -join '')
     foreach ($re in $r.Server) { Check "server log: $re" (($srv -match $re).Count -gt 0) }
     foreach ($re in $r.Capture) { Check "capture: $re" (($cap -match $re).Count -gt 0) }
+    if ($r.Rig -eq 'draftprint') {
+        $draft = @(Get-Content "$dir\shots\dump_105.txt" -ErrorAction SilentlyContinue)
+        Check 'Thrill of Possibility in draft deck' (($draft -match 'CardTile_Base.*1x / Thrill of Possibility').Count -gt 0)
+        Check 'second pick available' (($draft -match 'Pack 1 \| Pick 2').Count -gt 0)
+    }
     if ($r.Rig -eq 'powder') {
         $hands = @($cap -match 'SERVER -> MulliganReq .*NumberOfCards.*numberValue: 7 ')
         Check 'Serum Powder preserves the mulligan allowance' ($hands.Count -eq 2)
