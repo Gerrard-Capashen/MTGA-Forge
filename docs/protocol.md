@@ -117,6 +117,8 @@ Player identity and cosmetics (docs/profile.md): `MatchCreated.MatchInfoV4.Playe
 carries no cosmetics). Emotes in a game are GRE `UIMessage{onChat{text}}`: client -> server as `ClientToGREUIMessage`, relayed to the other human seat as `GREMessageType_UIMessage`.
 
 ## Match Door (GRE)
+
+Forge can include the public rad total as an optional varint in `PlayerInfo` field 51097. A player row without the field has zero rad counters. A diff that omits a player row leaves that seat's value unchanged. Arena has no native rad counter type, so the bridge reads the extension and includes rad in the native avatar counter layout. The layout entry is local to the client and never sent back to Forge.
 - Same framing. Body = `ClientToMatchServiceMessage` / `MatchServiceToClientMessage` (MatchServiceMessages.proto).
 - Handshake (SharedClientCore/GreClient.Network/GREConnection.cs):
   1. TCP+TLS open -> client sends `AuthenticateRequest{ClientId, ClientInfo, PlayFabSessionTicket, InactivityTimeoutMs}`
