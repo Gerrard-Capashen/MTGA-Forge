@@ -40,6 +40,8 @@ if (!File.Exists(coreOrig)) File.Copy(corePath, coreOrig);
 
 var core = ModuleDefinition.ReadModule(coreOrig, new ReaderParameters { AssemblyResolver = resolver });
 
+RadCounterPatch.Apply(core, bridge);
+
 var bootstrap = core.GetType("Bootstrap");
 var awake = bootstrap.Methods.Single(m => m.Name == "Awake");
 var il = awake.Body.GetILProcessor();
