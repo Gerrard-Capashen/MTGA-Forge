@@ -6,7 +6,7 @@ Use [standard installation](../README.md#install) with a build that includes Pri
 
 1. Choose **Play against AI** and configure one to three AI seats.
 2. Select your deck and each AI's deck. The AI seats can mix saved decks, imports, specific Forge presets and **Random Commander Deck**.
-3. Optional settings include per-seat AI behaviour and the table's **AI speed**. The host sets the pace for visible game actions. **Instant** has no added wait.
+3. Optional settings include per-seat AI behaviour and the table's **AI speed**. The host sets the pace for visible AI actions. **Instant** has no added wait. **Relaxed** starts with a 2.5-second pause for a visible stack entry. Repeated untargeted triggers from the same AI permanent get progressively shorter pauses, and the sixth and later copies in that run have no added pause. Trigger order and response windows stay the same.
 4. Choose **Start match**, then **Enter match**. Solo requires no coordinator.
 
 ## Host or join a private match
