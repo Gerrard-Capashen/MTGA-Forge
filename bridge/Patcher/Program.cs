@@ -342,6 +342,9 @@ gpp.InsertBefore(gpFirst, gpp.Create(OpCodes.Ret));
 gpp.InsertBefore(gpFirst, gpPop);
 Console.WriteLine("patched PromptTextProvider.GetPromptText(Prompt) -> " + promptCustom.FullName);
 
+// Proliferate waits for an explicit native Submit so every selection can be toggled.
+ProliferatePatch.Apply(core, bridge);
+
 //   6i. OptionalActionMessageWorkflow.SetButtons: before the OnUpdateButtons call, ForgeBridge.ButtonLabels.Relabel(this) renames the
 //      Take Action / Decline buttons of "Tap or untap target ...?" to Tap / Untap.
 var relabel = core.ImportReference(bridge.GetType("ForgeBridge.ButtonLabels").Methods.Single(m => m.Name == "Relabel"));
