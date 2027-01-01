@@ -7,6 +7,8 @@
  *        deadline: FIRST_MS after the first player, plus JOIN_MS for every player who joins after them. Then each gets
  *        {"t":"table","role":"host"|"guest","table":"<id>","slot":<0..7>,"token":"<hex>","n":<people>,"names":[...]}
  *        and the socket is closed. Slot 0 (who waited longest) hosts.
+ *        Opt-in PrivateCommanderRelay / commander-relay-1 codes contain the expected human count (2–4), a hyphen
+ *        and 22 base64url characters. They form as soon as that many people arrive, with the same deadline if incomplete.
  *   WS /table/<id>?slot=<n>&token=<hex>
  *        binary = table frames [type][slot][body]. From a guest the room sets the slot byte to the sender's slot and
  *        forwards to the host; from the host the slot byte is the target, 0xFF = every guest.
@@ -37,6 +39,12 @@ const HOST_JOIN_MS = 60_000;          // the host must be in the room by then
 const TABLE_MAX_MS = 3 * 3_600_000;   // hard cap of one table
 const BROADCAST = 0xff;
 
+function queueCapacity(url: URL): number {
+  if (url.searchParams.get("q") !== "PrivateCommanderRelay" || url.searchParams.get("v") !== "commander-relay-1") return CAP;
+  const match = /^([2-4])-[A-Za-z0-9_-]{22}$/.exec(url.searchParams.get("code") ?? "");
+  return match ? Number(match[1]) : CAP;
+}
+
 const ms = (v: string | undefined, d: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
 
 function text(status: number, body: string): Response {
@@ -63,7 +71,7 @@ export async function handleTables(req: Request, env: TablesEnv, url: URL): Prom
   return env.TABLE_ROOM.get(env.TABLE_ROOM.idFromName(m[1])).fetch(req);
 }
 
-interface Ticket { id: string; name: string; at: number }
+interface Ticket { id: string; name: string; at: number; capacity?: number }
 
 /** One instance per (event, card database, protocol, friend code): forms one table at a time. */
 export class TableQueue implements DurableObject {
@@ -73,10 +81,12 @@ export class TableQueue implements DurableObject {
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    const capacity = queueCapacity(url);
     const ticket: Ticket = {
       id: (url.searchParams.get("id") ?? "").slice(0, 64) || crypto.randomUUID(),
       name: (url.searchParams.get("name") ?? "Player").slice(0, 40),
       at: Date.now(),
+      capacity,
     };
     if (this.env.ALLOW_SELF_PAIRING !== "1") {
       for (const x of this.waiting()) if (x.t.id === ticket.id) { try { x.w.close(1000, "replaced"); } catch { /* gone */ } }
@@ -93,7 +103,7 @@ export class TableQueue implements DurableObject {
     await this.ctx.storage.setAlarm(deadline);
     await this.ctx.storage.put("queue", url.searchParams.get("q") ?? "");
     await this.ctx.storage.put("public", !url.searchParams.get("code"));
-    if (this.waiting().length >= CAP) await this.form();
+    if (this.waiting().length >= capacity) await this.form();
     else this.announce();
     this.ctx.waitUntil(this.report());
     return new Response(null, { status: 101, webSocket: client });
@@ -116,13 +126,14 @@ export class TableQueue implements DurableObject {
 
   private announce(gone?: WebSocket): void {
     const all = this.waiting(gone);
-    const msg = JSON.stringify({ t: "pod", n: all.length, cap: CAP });
+    const msg = JSON.stringify({ t: "pod", n: all.length, cap: all[0]?.t.capacity ?? CAP });
     for (const x of all) { try { x.w.send(msg); } catch { /* gone */ } }
   }
 
   /** The table is complete (or the deadline passed): hand out the slots, oldest ticket first (the host). */
   private async form(): Promise<void> {
-    const seated = this.waiting().slice(0, CAP);
+    const waiting = this.waiting();
+    const seated = waiting.slice(0, waiting[0]?.t.capacity ?? CAP);
     await this.ctx.storage.delete("deadline");
     await this.ctx.storage.deleteAlarm();
     if (seated.length === 0) return;
@@ -133,7 +144,7 @@ export class TableQueue implements DurableObject {
       w.send(JSON.stringify({ t: "table", role: slot === 0 ? "host" : "guest", table, slot, token: await slotToken(this.env, table, slot), n: seated.length, names }));
       w.close(1000, "seated");
     }
-    if (this.waiting().length > 0) {                      // more than 8 arrived at once: the rest start a new table
+    if (this.waiting().length > 0) {                      // overflow starts a new table
       const d = Date.now() + ms(this.env.TABLE_FIRST_MS, FIRST_MS);
       await this.ctx.storage.put("deadline", d);
       await this.ctx.storage.setAlarm(d);
