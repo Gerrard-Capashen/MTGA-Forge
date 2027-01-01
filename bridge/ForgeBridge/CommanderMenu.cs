@@ -505,7 +505,7 @@ namespace ForgeBridge
                 "How long Forge shows an AI spell, stack ability, or combat declaration before moving on. Lands and resolutions pause for less time.",
                 20, TextAnchor.MiddleLeft, Muted);
             string selected = (string)view["aiPacing"];
-            string[] durations = { "No delay", "About 0.5 s", "About 1.5 s", "About 3 s" };
+            string[] durations = { "No delay", "About 0.5s", "About 1.5s", "About 2.5s" };
             for (int i = 0; i < AiSpeeds.Length; i++)
             {
                 string speed = AiSpeeds[i];
