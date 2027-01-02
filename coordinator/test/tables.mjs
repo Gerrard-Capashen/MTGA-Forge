@@ -70,6 +70,40 @@ for (let i = 0; i < 8; i++) { const s = q("C", "f" + i, "P" + i); await s.opened
 const seats = await Promise.all(eight.map(s => s.nextOf("table", 1000)));
 check(seats.every(s => s && s.n === 8) && seats.map(s => s.slot).join() === "0,1,2,3,4,5,6,7", "8 players: seated at once in arrival order");
 
+// Private Commander opts in by room code. Draft and existing Commander rooms still use 8 and the same deadline.
+const secret = run.padEnd(22, "a");
+const commander = (code, i) => open(`/tablequeue?q=PrivateCommanderRelay&fp=db1&v=commander-relay-1&id=cmd-${i}&name=P${i}&code=${code}`);
+for (const count of [2, 3, 4]) {
+  const parties = [];
+  let lastArrival;
+  for (let i = 0; i < count; i++) {
+    if (i === count - 1) lastArrival = performance.now();
+    const socket = commander(`${count}-${secret}`, i);
+    await socket.opened;
+    parties.push(socket);
+    if (i < count - 1) {
+      const pod = await socket.nextOf("pod");
+      check(pod?.cap === count && pod.n === i + 1, `Commander ${count}: waits for the remaining players`);
+    }
+  }
+  const tickets = await Promise.all(parties.map(s => s.nextOf("table", 1000)));
+  const elapsed = Math.round(performance.now() - lastArrival);
+  check(tickets.every((t, i) => t?.n === count && t.slot === i && t.table === tickets[0]?.table),
+    `Commander ${count}: full roster seated on last arrival (${elapsed} ms)`);
+}
+const incomplete = commander(`3-${secret}`, "waiting");
+await incomplete.opened;
+check((await incomplete.nextOf("pod"))?.cap === 3, "incomplete Commander room still waits for its roster");
+check((await incomplete.nextOf("table", 2500))?.n === 1, "incomplete Commander room retains its timeout");
+const legacy = commander(secret, "legacy");
+await legacy.opened;
+check((await legacy.nextOf("pod"))?.cap === 8, "older Commander invitation keeps the original capacity");
+const draftWithPrefix = open(`/tablequeue?q=PremierDraft_VCUBE&fp=db1&v=t1&id=draft-prefix&name=Draft&code=2-${secret}`);
+await draftWithPrefix.opened;
+check((await draftWithPrefix.nextOf("pod"))?.cap === 8, "a similar private Draft code keeps the original capacity");
+legacy.ws.close();
+draftWithPrefix.ws.close();
+
 // 4. the room
 const T = seats[0].table;
 const g1 = room(seats[1]); await g1.opened;

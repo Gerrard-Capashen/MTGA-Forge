@@ -93,6 +93,7 @@ namespace MtgaForgeLauncher
 
         public ICommand PrepareCommand { get; }
         public ICommand StartCommand { get; }
+        public ICommand CommanderCommand { get; }
         public ICommand StopCommand { get; }
         public ICommand RecheckCommand { get; }
         public ICommand ChangeLocationCommand { get; }
@@ -111,6 +112,7 @@ namespace MtgaForgeLauncher
             // a known update comes first: the game is prepared and started only with the newest tools (players on other versions can't meet online)
             PrepareCommand = new RelayCommand(Prepare, () => !busy && !updateReady && (stage == Stage.NeedPrepare || stage == Stage.Problem) && HasSource && folderProblem == "");
             StartCommand = new RelayCommand(Start, () => !busy && !updateReady && stage == Stage.Ready);
+            CommanderCommand = new RelayCommand(() => Start(true), () => !busy && !updateReady && stage == Stage.Ready);
             UpdateNowCommand = new RelayCommand(InstallUpdate, () => !busy && updateReady && stage != Stage.Running && stage != Stage.Preparing);
             StopCommand = new RelayCommand(() => { if (runner != null) runner.KillTree(); }, () => stage == Stage.Running);
             RecheckCommand = new RelayCommand(Recheck, () => !busy && stage != Stage.Running);
@@ -469,7 +471,9 @@ namespace MtgaForgeLauncher
             return a.ToString();
         }
 
-        void Start()
+        void Start() => Start(false);
+
+        void Start(bool commander)
         {
             if (busy) return;
             if (name.Trim() == "") { PlayStatus = "Type a name first."; return; }
@@ -479,7 +483,7 @@ namespace MtgaForgeLauncher
             busy = true;
             PlayStatus = "Starting...";
             Stage = Stage.Running;
-            Run("launcher.ps1", StartArgs(), OnLauncherLine, code =>
+            Run("launcher.ps1", StartArgs() + (commander ? " -Commander" : ""), OnLauncherLine, code =>
             {
                 busy = false;
                 logTimer.Stop();
