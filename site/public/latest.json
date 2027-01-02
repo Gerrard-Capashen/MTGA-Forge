@@ -1,9 +1,20 @@
 {
     "schema":  1,
-    "released":  "2026-12-10T00:23:27.6313915-03:00",
-    "commit":  "11403a3",
-    "sha256":  "488b1d4db16d21a4837c3cef864d2c13a254b72b392606e50de42da8ec01e827",
-    "size":  134777732,
-    "url":  "https://github.com/Gerrard-Capashen/MTGA-Forge/releases/download/v2026.12.10-0323/MTGA-Forge.zip",
-    "notes":  "- Works with today\u0027s MTG Arena update (December 2026). Update MTGA Forge before playing on the new MTG Arena version: the old server can\u0027t answer the new client\u0027s store and cosmetics request.\n- Fix: the MTGA Forge logo and loading screen show again with the new MTG Arena version."
+    "released":  "2027-01-02T13:33:10.5636247-03:00",
+    "commit":  "97ddc00",
+    "sha256":  "b3abf13721ff7e5dfa5747f353a6de227e61bcd301d5960a970c2bfc696c3f32",
+    "size":  135437198,
+    "url":  "https://github.com/Gerrard-Capashen/MTGA-Forge/releases/download/v2027.01.02-1633/MTGA-Forge.zip",
+    "notes":  "- Custom Commander (beta) is here! Go to Play \u003e Find Match \u003e EDH \u003e Custom Play: Commander, then click Play. Thanks to @fidelcashflow1 for bringing multiplayer Commander to MTGA Forge!\n- Play solo against up to three Forge bots, or host a private table for two to four players. Mix friends and bots, choose decks and AI speed, and track commander damage across the table.\n- Solo works offline. For Internet play, everyone needs the same version and a configured relay. Set FORGE_COMMANDER_RELAY to your group\u0027s WSS coordinator before launching. Private rooms last up to three hours including lobby time. Reconnecting during complex decisions may still interrupt a game.\n- Direct Challenges now support Commander and 40-card decks.\n- Quick Draft and Premier Draft keep the printing from the drafted set when available.\n- Fixed optional untap and sacrifice prompts, targeting, waterbend and blight choices, and hidden-card displays after a draw.\n- Known Brawl issue: Ominous Traveler\u0027s spellbook choices may not appear correctly.\n\nCommander setup: https://github.com/Gerrard-Capashen/MTGA-Forge/blob/97ddc00e8c47254d204e23d854a48931b76f0a70/docs/private-commander.md\nForge source for this build: https://github.com/Gerrard-Capashen/forge/tree/7765cf904c3ab005d956e80aad086bdc7626a9eb",
+    "scan":  {
+                 "at":  "2027-01-02T16:37:47.1850033Z",
+                 "zipReport":  "https://www.virustotal.com/gui/file/b3abf13721ff7e5dfa5747f353a6de227e61bcd301d5960a970c2bfc696c3f32",
+                 "zipEngines":  41,
+                 "zipMalicious":  1,
+                 "zipSuspicious":  0,
+                 "exeReport":  "https://www.virustotal.com/gui/file/bc09e01695c46a3bf76a7a30ff676526da6c35651683ef0692c0c92277f11a1e",
+                 "exeEngines":  70,
+                 "exeMalicious":  3,
+                 "exeSuspicious":  0
+             }
 }
