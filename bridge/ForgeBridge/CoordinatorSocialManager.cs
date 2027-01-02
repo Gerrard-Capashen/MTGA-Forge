@@ -230,6 +230,7 @@ namespace ForgeBridge
             }
 
             // friend messages (the client's challenge invites and updates travel as opaque text between two clients)
+            CommanderMenu.UpdateFriendOffers(o["commanderInvitations"] as JArray);
             foreach (var j in Items(o, "messages"))
             {
                 long seq = (long)j["seq"];

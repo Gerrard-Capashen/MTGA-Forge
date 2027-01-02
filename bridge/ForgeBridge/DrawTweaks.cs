@@ -7,7 +7,7 @@ namespace ForgeBridge
     /// <summary>
     /// Big draws (a mulligan's new hand, Windfall...) animate card by card: ZoneTransferGroup staggers the cards of a group and caps
     /// the whole stagger at MAX_STAGGER_TIME (1.5 s, so a 7-card hand takes 1.5 s to deal). The Patcher calls Apply at the start of
-    /// ZoneTransferGroup.Update; a group of 5 or more draws gets a shorter cap, still one card after the other but a lot faster.
+    /// ZoneTransferGroup.Update. Large draws and multiplayer Commander mills use a shorter stagger cap.
     /// </summary>
     public static class DrawTweaks
     {
@@ -32,11 +32,13 @@ namespace ForgeBridge
                 if (capField == null || transfersField == null) return;
                 if ((float)capField.GetValue(group) <= FastStagger) return;
                 var list = transfersField.GetValue(group) as IList;
-                if (list == null || list.Count < MinCards) return;
+                if (list == null || list.Count < 2) return;
+                string reason = ReasonOf(list[0]);
+                bool mill = CommanderTable.ShortTransfers && reason == "Mill";
+                if (!mill && (list.Count < MinCards || reason != "Draw")) return;
                 foreach (var zt in list)
                 {
-                    var r = ReasonOf(zt);
-                    if (r == null || r != "Draw") return;
+                    if (ReasonOf(zt) != reason) return;
                 }
                 capField.SetValue(group, FastStagger);
             }

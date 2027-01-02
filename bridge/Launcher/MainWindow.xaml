@@ -189,6 +189,7 @@
 
           <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
             <Button Style="{StaticResource Primary}" Content="Start" Command="{Binding StartCommand}" MinWidth="140"/>
+            <Button Content="Private Commander" Command="{Binding CommanderCommand}" Margin="8,0,0,0"/>
             <Button Content="Stop" Command="{Binding StopCommand}" Margin="10,0,0,0" MinWidth="90"/>
           </StackPanel>
           <TextBlock Text="{Binding PlayStatus}" Margin="0,14,0,0" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left"/>
